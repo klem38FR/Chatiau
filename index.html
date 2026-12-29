@@ -96,6 +96,17 @@ svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-wi
 #wAct{left:50%;transform:translateX(-50%);bottom:calc(150px + var(--b));background:var(--or)!important;color:#33090f}
 #wPlace{position:absolute;top:calc(20px + var(--t));right:14px;font:600 26px/1 "Grenze Gotisch",serif;text-shadow:0 1px 6px #0009;text-align:right}
 #wHint{position:absolute;bottom:calc(18px + var(--b));right:16px;max-width:46vw;text-align:right;font-size:15px;text-shadow:0 1px 4px #000}
+#vis{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#wEq{left:12px;top:calc(68px + var(--t))}
+#wGestes{position:absolute;right:16px;bottom:calc(28px + var(--b));display:flex;gap:10px}
+#walk #wGestes button{position:static;min-height:64px;touch-action:none}
+#wVise{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fffd;box-shadow:0 0 3px #000}
+#equip{background:none;justify-content:flex-start;pointer-events:none}
+#equip>div{pointer-events:auto;background:var(--g);border-radius:12px;padding:16px 18px;width:100%;max-width:430px;max-height:100%;overflow:auto}
+#equip h3{margin:12px 0 6px;font:600 17px Grenze,Georgia,serif}
+#equip .ic button{min-height:48px;padding:5px 12px;font-size:17px;line-height:1.1;text-align:left;display:flex;flex-direction:column;justify-content:center}
+#equip small{font-size:14px;font-weight:400;opacity:.9}#equip .ic button.on{color:#33090f}
+#eqS{display:flex;gap:8px;margin:0;position:sticky;top:-16px;background:var(--g);padding:6px 0}#eqS div{flex:1;background:var(--gd);border-radius:8px;padding:6px 10px}#eqS dt{font-size:14px;opacity:.85}#eqS dd{margin:0;font-weight:600;font-size:16px;line-height:1.15}#equip .acts{margin-top:14px}
 #stick{position:absolute;left:24px;bottom:calc(28px + var(--b));width:116px;height:116px;border-radius:50%;border:2px solid #fff9;background:#0002}
 #stick b{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:#fffc}
 @media(max-width:600px){#wPlace{top:calc(74px + var(--t))}}
@@ -128,17 +139,20 @@ svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-wi
 .dlg .ic button{min-height:0;padding:5px;border-radius:8px;background:var(--gd)}.ic canvas{display:block;width:44px;height:54px}.dlg .ic button.on{background:var(--or)}
 #armCC{margin:8px 0}.dlg #armQ,.dlg #armR{min-height:44px;padding:0 14px;font-size:16px}#arms .acts{margin-top:14px}
 </style>
-<div id="walk" hidden><button id="wOut">Revenir à la carte</button><div id="wPlace"></div><button id="wAct" hidden></button><div id="stick"><b></b></div><div id="wHint"></div></div>
+<canvas id="vis" aria-hidden="true" hidden></canvas>
+<div id="walk" hidden><div id="wVise" hidden></div><button id="wOut">Revenir à la carte</button><button id="wEq">Équipement</button><div id="wGestes" hidden><button id="wPar">Parer</button><button id="wFrap">Frapper</button></div><div id="wPlace"></div><button id="wAct" hidden></button><div id="stick"><b></b></div><div id="wHint"></div></div>
 <div id="title" class="dlg"><div><h1>Châtellenie</h1><p id="tMsg">Dressez vos murailles, creusez vos douves, puis franchissez votre propre porte à pied.</p><div id="load"><span id="loadT">Taille des pierres en cours</span><i><b id="bar"></b></i></div><div class="acts" id="tActs" hidden><button class="main" id="tCont" hidden>Reprendre mon domaine</button><button id="tNew" class="main">Fonder un château sur un terrain vierge</button><button id="tDemo">Partir du château d'exemple</button></div><label id="tOpt" hidden><input type="checkbox" id="tFree">Ressources illimitées</label></div></div>
 <div id="menu" class="dlg" hidden><div><h2>Intendance</h2><dl id="stats"></dl><label><input type="checkbox" id="mFree">Ressources illimitées</label><label><input type="checkbox" id="mNight">Garder toujours le plein jour</label><label for="mQual">Qualité graphique<select id="mQual"><option value="2">Haute (ordinateur)</option><option value="1">Moyenne (téléphone)</option><option value="0">Légère</option></select></label><div class="acts"><button class="main" id="mClose">Retour au domaine</button><button id="mReset">Recommencer sur un autre terrain</button></div><p id="sv"></p></div></div>
 <div id="arms" class="dlg" hidden><div><h2>Armoiries</h2><div class="top"><canvas id="armC" width="200" height="240"></canvas><div><input id="armN" type="text" maxlength="40" aria-label="Nom de la maison"><p id="armT"></p><p id="armW" hidden>Armes à enquerre : métal sur métal, ou émail sur émail. L'usage le déconseille, mais vous êtes seigneur chez vous.</p><button id="armR">Au hasard</button></div></div>
 <h3>Champ</h3><div class="sw" id="armA"></div><h3>Partition ou pièce</h3><div class="ic" id="armP"></div><h3>Seconde couleur</h3><div class="sw" id="armB"></div><h3>Figure</h3><div class="ic" id="armF"></div><div class="sw" id="armCC"></div><button id="armQ">Une figure</button>
 <div class="acts"><button class="main" id="armOk">Hisser la bannière</button></div></div></div>
+<div id="equip" class="dlg" role="dialog" aria-labelledby="eqT" hidden><div><h2 id="eqT">Équipement</h2><dl id="eqS" aria-live="polite"></dl><div id="eqL"></div><div class="acts"><button class="main" id="eqOk">Reprendre la marche</button></div></div></div>
 <div id="ask" class="dlg" hidden><div><h2>Tout recommencer ?</h2><p>Le château et le domaine actuels seront effacés. Vous pourrez encore annuler juste après.</p><div class="acts"><button id="aBlank">Terrain vierge</button><button id="aDemo">Château d'exemple</button><button class="main" id="aNo">Garder mon domaine</button></div></div></div>
 
 <script src="js/moteur.js"></script>
 <script src="js/blason.js"></script>
 <script src="js/monde.js"></script>
+<script src="js/heros.js"></script>
 <script src="js/jeu.js"></script>
 </body>
 </html>
