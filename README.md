@@ -1,7 +1,7 @@
 # Châtellenie
 
-Jeu de construction de château fort médiéval en 3D isométrique, avec visite à pied.
-WebGL2, sans bibliothèque externe.
+Jeu de construction de château fort en 3D isométrique, avec visite à pied, dans l'esprit des châteaux
+philippiens du XIIIe siècle. WebGL2, sans bibliothèque externe.
 
 ## Lancer le jeu
 
@@ -9,4 +9,24 @@ Le jeu charge des fichiers : il faut un petit serveur local.
 
     python -m http.server 8000
 
-puis ouvrir http://localhost:8000
+puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
+
+## Contenu
+
+- `index.html` : page, styles et interface
+- `js/moteur.js` : rendu PBR (ombres douces, occlusion ambiante, HDR), géométrie, chargement
+- `js/monde.js` : relief, plan du château, collisions, chemins, maillages
+- `js/blason.js` : héraldique, dessin de l'écu et blasonnement
+- `js/jeu.js` : économie, outils, interface, visite à pied, sauvegarde
+- `assets/` : textures (albédo et rugosité, normales, occlusion et relief) et modèles
+- `atelier/` : scripts qui produisent les textures (`tex.py`, `pack.py`) et les modèles dans Blender (`kit.py`)
+
+## Commandes (ordinateur)
+
+- Molette : zoom. Clic droit et glisser : tourner et incliner la vue. ZQSD ou flèches : se déplacer
+- R : pivoter le bâtiment. Suppr : démolir la sélection. Ctrl+Z, Ctrl+Y : annuler, rétablir
+- À pied : ZQSD, souris, Maj pour courir, E pour agir, Échap pour sortir
+
+## Prévu
+
+Vagues d'assaillants (tower defense) : portées, résistances et trajet d'assaut sont déjà calculés.
