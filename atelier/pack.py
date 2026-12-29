@@ -26,5 +26,6 @@ for s in(3,9,27,81):
     bb=cv2.GaussianBlur(b,(0,0),s);ww=cv2.GaussianBlur(w,(0,0),s);m=(w<.02)[...,None];b=np.where(m,bb/np.maximum(ww,1e-5)[...,None]*.02,b);w=np.where(m[...,0],np.where(ww>1e-4,.02,w),w)
 rgb=b/np.maximum(w,1e-5)[...,None]
 Image.fromarray((np.clip(np.dstack([rgb,al]),0,1)*255+.5).astype('u1'),'RGBA').save(O+'feuilles.webp',quality=84,method=6,exact=True,alpha_quality=90)
-for x in('kit.bin','kit.json'):shutil.copyfile(U+x,O+x)
-print(tot/1e6,{x:os.path.getsize(O+x)//1000 for x in os.listdir(O) if 'kit' in x or 'feu' in x})
+import json,base64
+json.dump({'index':json.load(open(U+'kit.json')),'data':base64.b64encode(open(U+'kit.bin','rb').read()).decode()},open(O+'modeles.json','w'))
+print(tot/1e6,{x:os.path.getsize(O+x)//1000 for x in os.listdir(O) if 'mod' in x or 'feu' in x})
