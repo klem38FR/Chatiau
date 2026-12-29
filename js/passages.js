@@ -16,11 +16,11 @@ const wallTop0=(s,a)=>{const R=TR-.3,b=topLine(s,a),ra=s.A.deck-topLine(s,0),rb=
 function reach(b){if(b.keep||b.round)return[];const r=b.r,mx=b.cor?7:b.vis?5:3.5,lx=b.w>=b.d,out=[];
   for(const s of D.segs){let best=null;for(let k=0;k<4;k++){const[dx,dz]=SDIR[k],A=k%2?r.z0:r.x0,B=k%2?r.z1:r.x1,dn=-dx*s.dz+dz*s.dx;if(abs(dn)<.5)continue;
       for(let p=B-A<2.5?(A+B)/2:A+1;p<=B-.95;p+=.5){if(b.ct.some(c=>c[1]===k&&p>c[2]-.9&&p<c[3]+.9))continue;if(b.vis&&b.sc!=null&&CSIDE[b.sc].includes(k)&&(lowEnd(b.sc,k)?p-A<2.9:B-p<2.9))continue;
-        const x=k===1?r.x1:k===3?r.x0:p,z=k===0?r.z0:k===2?r.z1:p,[a0,o0]=along(s,x,z);if(o0*s.out>=0)continue;const t=-o0/dn,a=a0+t*(dx*s.dx+dz*s.dz);if(t<.35||t>mx||a<5.5||a>s.l-5.5||s.g!=null&&abs(a-s.g)<GO+GR+1.2)continue;
+        const x=k===1?r.x1:k===3?r.x0:p,z=k===0?r.z0:k===2?r.z1:p,[a0,o0]=along(s,x,z);if(o0*s.out>=0)continue;const t=-o0/dn,a=a0+t*(dx*s.dx+dz*s.dz);if(t<.35||t>mx||a<4.6||a>s.l-4.6||s.g!=null&&abs(a-s.g)<GO+GR+1.2)continue;
         let ok=true;for(let u=.4;u<t&&ok;u+=.4){const X=cellOf(x+dx*u),Z=cellOf(z+dz*u),i=inMap(X,Z)?idx(X,Z):0,o=D.occ[i];if((o===1||o===3||o===4||o===10)&&D.own[i]!==b)ok=false}if(!ok)continue;
         const c=t+abs(p-(A+B)/2)*.08+(b.cor&&(k%2===1)!==lx?3:0);if(best&&c>=best.c)continue;const yw=wallTop0(s,a);let L=1;while(L<9&&yOf(b,L)<yw-.9)L++;best={b,s,a,k,p,t,L,x,z,dx,dz,dn,o0,c}}}
     if(best)out.push(best)}
-  return out.sort((a,b)=>a.c-b.c).slice(0,b.cor?2:1)}
+  out.sort((a,b)=>a.c-b.c);const ends=out.filter(q=>(q.k%2===1)===lx);return(b.cor&&ends.length?ends:out).slice(0,b.cor?2:1)}
 // mitoyennetés, portes, accès aux murailles et niveaux desservis
 function derivePassages(){D.links=[];for(const s of D.segs)s.lk=[];const B=S.blocks.filter(b=>!b.round);for(const b of S.blocks)b.ct=[];for(const b of B){for(const o of B)if(o!==b){const c=contact(b,o);if(c)b.ct.push([o,...c])}if(b.vis)b.sc=visCorner(b)}
   for(const b of B)for(const[o,s,a,e]of b.ct){const p=doorAt(b,o,s,a,e);for(let l=0;l<min(b.floors.length,o.floors.length);l++)if(shut(b,l)&&shut(o,l)){b.lv[l].sh[s].push([a,e]);b.lv[l].h[s].push([p-.65,p+.65,0,2.35,1])}}
@@ -59,7 +59,7 @@ function planPass(t,a,b){const vis=t.k==='vis',o=vis?{x:cellOf(b[0]-1),z:cellOf(
   const R=reach(nb),nd=R.length?min(...R.map(q=>q.L))+1:0,h=T.map(q=>q.floors.length).sort((p,q)=>q-p),up=nd&&nd<=5&&(vis||T.some(isVis)||h[0]>=nd)?nd:0;
   const n=min(5,max(vis||t.arc?2:1,vis?h[0]||0:h[1]||h[0]||0,up)),fl=Array(n).fill(vis?'vis':'couloir');if(t.arc)fl[0]='arcade';nb.floors=fl;
   const e=freeRect(o),to=[...T.map(q=>q.keep?'Donjon':RM[mainF(q)][0]),...(up?['chemin de ronde']:[])],cost=roomCost(nb,n);
-  return{ok:!e,why:e,msg:(vis?'4 x 4 m':max(o.w,o.d)*2+' m')+`, ${n} niveau${n>1?'x':''}, `+(to.length?'relié à : '+[...new Set(to)].join(', '):'à accoler à une pièce')+(nd&&!up&&nd<=5?`. Il faut ${nd} niveaux pour atteindre le chemin de ronde`:''),cost,
+  return{ok:!e,why:e,msg:(vis?'4 x 4 m':max(o.w,o.d)*2+' m')+`, ${n} niveau${n>1?'x':''}, `+(to.length?'relié à : '+[...new Set(to)].join(', '):'à accoler à une pièce')+(nd&&!up&&nd<=5?`. Il faut ${nd} niveaux pour atteindre le chemin de ronde`:'')+(t.arc&&T.length&&!T.some(q=>q.floors.length>1)?". Accolez aussi une cage d'escalier pour monter":''),cost,
     draw:g=>{const r=nb.r,y=nb.y,H=y+n*FLOOR;g.at(0,0,0);g.box(r.x0,t.arc?y+FLOOR:y-2,r.z0,r.x1,H,r.z1,NT,M.rubble);if(t.arc)for(const X of[r.x0,r.x1-.4])for(const Z of[r.z0,r.z1-.4])g.box(X,y-2,Z,X+.4,y+FLOOR,Z+.4,NT,M.ashlar);if(vis)visRoof(g,nb,H);else g.gable(r.x0,r.z0,r.x1,r.z1,H,1.4,.3,NT,M.tile,NT,M.rubble)},
     apply:()=>{clearRoad(o);const{r,ct,y,...k}=nb;S.blocks.push({id:S.nid++,...k});syncVis()}}}
 function visRoof(g,b,y){const r=b.r;g.at((r.x0+r.x1)/2,0,(r.z0+r.z1)/2,PI/4).cone(0,y,0,3.02,y+5,4,NT,M.slate);g.at(0,0,0)}
