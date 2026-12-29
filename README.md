@@ -27,6 +27,11 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 - R : pivoter le bâtiment. Suppr : démolir la sélection. Ctrl+Z, Ctrl+Y : annuler, rétablir
 - À pied : ZQSD, souris, Maj pour courir, E pour agir, Échap pour sortir
 
+## Vérifier les shaders
+
+Chrome sous Windows compile les shaders avec Direct3D, plus strict que Linux ou macOS : dans le GLSL, ne pas mêler entiers et réels
+dans un même vecteur (`vec3(s, 0., 0.)` et non `vec3(s, 0, 0)`), sinon la 3D reste vide.
+
 ## Prévu
 
 Vagues d'assaillants (tower defense) : portées, résistances et trajet d'assaut sont déjà calculés.
