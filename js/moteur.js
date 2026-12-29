@@ -11,7 +11,17 @@ const NT=[128,128,128];
 const coarse=matchMedia('(pointer:coarse)').matches;
 let Q=2;try{const q=localStorage.getItem('chatellenie-qualite');Q=q===null?(coarse?1:2):clamp(+q,0,2)}catch{Q=coarse?1:2}
 const cv=$('gl'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
-if(!gl){$('tMsg').textContent="Ce navigateur ne propose pas WebGL2, nécessaire à la 3D du jeu. Essayez avec une version récente de Chrome, Edge, Safari ou Firefox.";$('tActs').hidden=true;$('load').hidden=true;throw Error('WebGL2 absent')}
+// Carte graphique perdue (pilote réinitialisé, mémoire saturée) : on sauvegarde, on baisse la qualité d'un cran et on recharge
+let perdu=false,avantRecharge=null;
+const rappel=k=>{try{return sessionStorage.getItem(k)}catch{return null}},retenir=(k,v)=>{try{v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v);return true}catch{return false}};
+function panne(msg,bouton){let d=$('panne');if(!d){d=document.createElement('div');d.id='panne';d.className='dlg';d.setAttribute('role','alert');d.innerHTML='<div><h2>Affichage interrompu</h2><p></p><div class="acts"><button class="main">Relancer le jeu</button></div></div>';document.body.append(d);d.querySelector('button').onclick=()=>location.reload()}d.querySelector('p').textContent=msg;d.querySelector('.acts').hidden=!bouton}
+cv.addEventListener('webglcontextlost',async e=>{e.preventDefault();if(perdu)return;perdu=true;console.error('Contexte WebGL perdu, qualité '+Q);
+  panne('La carte graphique a cessé de répondre. Le jeu redémarre'+(Q?' avec une qualité graphique plus légère.':'.'),false);
+  const rendu=new Promise(r=>{cv.addEventListener('webglcontextrestored',()=>r(),{once:true});setTimeout(r,5000)});
+  try{await Promise.race([avantRecharge?.(),new Promise(r=>setTimeout(r,3000))])}catch{}
+  const essais=+rappel('chatellenie-pannes')||0;let ok=retenir('chatellenie-pannes',essais+1);if(Q)try{localStorage.setItem('chatellenie-qualite',Q-1)}catch{ok=false}
+  await rendu;if(ok&&essais<3)location.reload();else panne("La carte graphique a cessé de répondre plusieurs fois. Fermez les autres applications 3D, attendez deux minutes, puis relancez le jeu.",true)});
+if(!gl){$('tMsg').textContent=rappel('chatellenie-pannes')?"La 3D est momentanément bloquée après un arrêt de la carte graphique. Attendez deux minutes puis rechargez la page, ou fermez et rouvrez l'application.":"Ce navigateur ne propose pas WebGL2, nécessaire à la 3D du jeu. Essayez avec une version récente de Chrome, Edge, Safari ou Firefox.";$('tActs').hidden=true;$('load').hidden=true;throw Error('WebGL2 absent')}
 const HDR=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float')),ANI=gl.getExtension('EXT_texture_filter_anisotropic');
 
 let KIT={},KD=null; // modèles issus de Blender
@@ -192,12 +202,13 @@ const bindT=(i,t,l)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_
 // scene : { solid:[Mesh], cards:[Mesh], blend:[Mesh], over, ghostM }
 function render(vw,vh,view,L,sc,opt={}){
   const{e,b,P,PI:PIv,c,rad}=view,VP=mul(P,viewM(e,b)),R=targets(vw,vh);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
-  if(opt.th||Q>1||!shSV||fc%2===0){const sb=basis(L.d.map(v=>-v)),tx=rad*2/SMS;let s=[...c];const u=dot3(s,sb.r),v=dot3(s,sb.u),du=round(u/tx)*tx-u,dv=round(v/tx)*tx-v;s=s.map((q,i)=>q+sb.r[i]*du+sb.u[i]*dv+L.d[i]*220);
-    const SV=mul(ortho(rad,rad,1,460),viewM(s,sb));shSV=SV;gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.viewport(0,0,SMS,SMS);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(PS.p);bindTex(PS.u);gl.uniformMatrix4fv(PS.u.uVP,false,SV);gl.uniform1f(PS.u.uT,T);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2.5);gl.disable(gl.CULL_FACE);for(const m of[...(opt.th?[]:[sc.ground]),...sc.solid,...sc.cards])if(!m.noShadow)m.draw();gl.disable(gl.POLYGON_OFFSET_FILL)}
+  const sm=opt.th?min(SMS,1024):SMS,sf=sm/SMS,so=(SMS-sm)/2; // vignettes : ombres sur le centre de la carte seulement
+  if(opt.th||Q>1||!shSV||fc%2===0){const sb=basis(L.d.map(v=>-v)),tx=rad*2/sm;let s=[...c];const u=dot3(s,sb.r),v=dot3(s,sb.u),du=round(u/tx)*tx-u,dv=round(v/tx)*tx-v;s=s.map((q,i)=>q+sb.r[i]*du+sb.u[i]*dv+L.d[i]*220);
+    const SV=mul(ortho(rad,rad,1,460),viewM(s,sb));shSV=SV;gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.viewport(so,so,sm,sm);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(PS.p);bindTex(PS.u);gl.uniformMatrix4fv(PS.u.uVP,false,SV);gl.uniform1f(PS.u.uT,T);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2.5);gl.disable(gl.CULL_FACE);for(const m of[...(opt.th?[]:[sc.ground]),...sc.solid,...sc.cards])if(!m.noShadow)m.draw();gl.disable(gl.POLYGON_OFFSET_FILL)}
   if(!opt.th)fc++;gl.bindFramebuffer(gl.FRAMEBUFFER,R.ms||R.f);gl.viewport(0,0,vw,vh);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
   const hor=opt.bg||L.hor,com=u=>{gl.uniform3fv(u.uSun,L.d);gl.uniform3fv(u.uSunC,L.sun);gl.uniform3fv(u.uHor,hor);gl.uniform3fv(u.uZen,L.zen);if(u.uDay)gl.uniform1f(u.uDay,L.day);gl.uniform1f(u.uWalk,view.w?1:0);gl.uniform2f(u.uTc,T*.004,T*.0025)};
   gl.useProgram(PK.p);com(PK.u);const k=view.w?Math.tan(view.fy/2):1,as=vw/vh;gl.uniform3fv(PK.u.uF,b.f);gl.uniform3fv(PK.u.uRt,b.r.map(v=>v*k*as));gl.uniform3fv(PK.u.uU,b.u.map(v=>v*k));gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.bindVertexArray(emptyV);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);gl.enable(gl.CULL_FACE);
-  gl.useProgram(PM.p);const U=PM.u;bindTex(U);com(U);gl.uniformMatrix4fv(U.uVP,false,VP);gl.uniformMatrix4fv(U.uSM,false,mul(new Float32Array([.5,0,0,0,0,.5,0,0,0,0,.5,0,.5,.5,.5,1]),shSV));gl.uniform1f(U.uT,T);gl.uniform3fv(U.uEye,view.w?e:b.f.map(v=>-v));gl.uniform3fv(U.uAmb,L.amb);gl.uniform3fv(U.uGnd,L.gnd);gl.uniform1f(U.uGrid,opt.grid||0);gl.uniform4f(U.uGhost,0,0,0,0);gl.uniform4fv(U.uL,LB);gl.uniform1f(U.uSS,max(1.6/SMS,.055/rad));
+  gl.useProgram(PM.p);const U=PM.u;bindTex(U);com(U);gl.uniformMatrix4fv(U.uVP,false,VP);gl.uniformMatrix4fv(U.uSM,false,mul(new Float32Array([.5*sf,0,0,0,0,.5*sf,0,0,0,0,.5,0,.5,.5,.5,1]),shSV));gl.uniform1f(U.uT,T);gl.uniform3fv(U.uEye,view.w?e:b.f.map(v=>-v));gl.uniform3fv(U.uAmb,L.amb);gl.uniform3fv(U.uGnd,L.gnd);gl.uniform1f(U.uGrid,opt.grid||0);gl.uniform4f(U.uGhost,0,0,0,0);gl.uniform4fv(U.uL,LB);gl.uniform1f(U.uSS,max(1.6/SMS,.055/rad*sf));
   if(!opt.th)sc.ground.draw();for(const m of sc.solid)m.draw();gl.disable(gl.CULL_FACE);for(const m of sc.cards)m.draw();if(sc.over&&sc.over.n)sc.over.draw();
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);if(!opt.th)for(const m of sc.blend)m.draw();if(sc.ghostM&&ghost.on&&sc.ghostM.n){gl.enable(gl.CULL_FACE);gl.uniform4f(U.uGhost,...(ghost.ok?[1.1,.85,.35]:[1.2,.10,.05]),.8);sc.ghostM.draw()}gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
   if(R.ms){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,R.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,R.f);gl.blitFramebuffer(0,0,vw,vh,0,0,vw,vh,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST)}
