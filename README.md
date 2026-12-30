@@ -15,7 +15,8 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 
 - `index.html` : page, styles et interface
 - `js/moteur.js` : rendu PBR (ombres douces, occlusion ambiante, HDR), géométrie, chargement
-- `js/monde.js` : relief, plan du château, collisions, chemins, maillages
+- `js/relief.js` : modèles de cartes, terrassement, falaises, semis d'arbres et de rochers
+- `js/monde.js` : plan du château, collisions, chemins, maillages
 - `js/passages.js` : cages d'escalier, couloirs, galeries sur arcades, accès au chemin de ronde, empilement
 - `js/pieces.js` : pièces libres (fusion de rectangles, portes choisies, usage par niveau, toits des ailes)
 - `js/mobilier.js` : ameublement selon l'usage, sans meuble devant les portes
@@ -47,6 +48,15 @@ Une pièce de 128 m² compte comme deux pièces ordinaires pour les bonus, 192 m
 - La cage d'escalier (4 x 4 m) dessert les pièces et couloirs accolés, qui n'ont plus besoin de leur propre escalier
 - Le couloir et la galerie sur arcades se tracent d'un bâtiment ou d'une muraille à l'autre
 - Une porte s'ouvre d'elle-même sur le chemin de ronde quand un étage arrive à sa hauteur (souvent 3 niveaux pour une courtine)
+
+## Cartes et relief
+
+- Sept cartes au choix en début de partie : butte, plaine, éperon, vallée, île, côte, deux collines (`CARTES` dans `js/relief.js`)
+- Onglet Terrain : élever, abaisser, aplanir, adoucir, rétablir le relief d'origine. R change la taille du pinceau. Le coup de pinceau s'annule d'un bloc
+- Au-delà de 100 % de pente (45°, constante `SEUIL`), un versant devient une falaise : infranchissable, inconstructible, et elle peut
+  fermer une enceinte. En dessous, il redevient une colline
+- Le sol sous les constructions est protégé. Creuser sous le niveau de l'eau forme un étang
+- Seuls les écarts avec la carte sont enregistrés (`S.map`, `S.rel`). Les parties sans carte reprennent sur la butte, à l'identique
 
 ## Vérifier les shaders
 

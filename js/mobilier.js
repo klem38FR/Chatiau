@@ -2,7 +2,7 @@
 /* Mobilier : remplit une pièce selon son usage, sans rien poser devant les portes. */
 const EMPR={}; // emprise au sol des modèles : [x0, x1, z0, z1]
 function emprise(n){if(EMPR[n])return EMPR[n];const k=KIT[n],e=[9,-9,9,-9];if(!k||!KD)return[0,0,0,0];for(let i=k[0];i<k[0]+k[1];i++){const p=i*7;if(KD.s[p+1]>2200)continue;const x=KD.s[p]*.001,z=KD.s[p+2]*.001;e[0]=min(e[0],x);e[1]=max(e[1],x);e[2]=min(e[2],z);e[3]=max(e[3],z)}return EMPR[n]=e}
-const touche=(a,b,m=0)=>a[0]<b[1]+m&&a[1]>b[0]-m&&a[2]<b[3]+m&&a[3]>b[2]-m;
+const croise=(a,b,m=0)=>a[0]<b[1]+m&&a[1]>b[0]-m&&a[2]<b[3]+m&&a[3]>b[2]-m;
 // dégagements à garder libres devant les portes d'un niveau, des deux côtés d'un mur ouvert
 function degagements(b,l){const r=b.r,t=thick(b),out=[];if(b.round){if(!l){const c=cos(b.da),s=sin(b.da),x=b.cx+c*(b.R0-.8),z=b.cz+s*(b.R0-.8),e=abs(c)>.5;out.push([x-(e?.95:1),x+(e?.95:1),z-(e?1:.95),z+(e?1:.95)])}return out}
   for(let s=0;s<4;s++)for(const h of b.lv[l].h[s])if(h[4]&&!h[2]){const d=t+(h[4]===2?.95:1.7),a=h[0]-.1,e=h[1]+.1;out.push(s===0?[a,e,r.z0,r.z0+d]:s===2?[a,e,r.z1-d,r.z1]:s===1?[r.x1-d,r.x1,a,e]:[r.x0,r.x0+d,a,e])}return out}
@@ -11,10 +11,10 @@ function entree(b,l){if(b.round)return null;const v=voisinAile(b);if(v)return(v[
 const GARNI={salle:['table'],cuisine:['table','tonneau','caisse'],chambre:['table','coffre'],garnison:['paillasse'],armurerie:['ratelier','armure','table'],cellier:['tonneau','caisse','tonneau'],biblio:['table','pupitre']};
 /* (a,b) dans le repère de la pièce, grand axe selon a. porte : côté de l'entrée. zones : dégagements. aile : annexe d'une grande pièce, sans autel, trône ni âtre */
 function furnish(g,t,r,y,avoid,porte,zones=[],aile=false){const w=r.x1-r.x0,d=r.z1-r.z0,cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2,lx=porte==null?w>=d:porte%2===1,L=lx?w:d,W=lx?d:w,hl=L/2,hw=W/2,dm=porte===2||porte===3?-1:1,pose=[];
-  const au=(u,v)=>lx?[cx+u*dm,cz+v*dm]:[cx+v*dm,cz-u*dm],libre=(q,m=0)=>!zones.some(z=>touche(q,z,m)),aire=(u0,u1,v0,v1)=>{const a=au(u0,v0),b=au(u1,v1);return[min(a[0],b[0]),max(a[0],b[0]),min(a[1],b[1]),max(a[1],b[1])]};
+  const au=(u,v)=>lx?[cx+u*dm,cz+v*dm]:[cx+v*dm,cz-u*dm],libre=(q,m=0)=>!zones.some(z=>croise(q,z,m)),aire=(u0,u1,v0,v1)=>{const a=au(u0,v0),b=au(u1,v1);return[min(a[0],b[0]),max(a[0],b[0]),min(a[1],b[1]),max(a[1],b[1])]};
   const put=(n,u,v,rot=0,sc=1,seul)=>{const[x,z]=au(u,v),yw=rot+(dm<0?PI:0)+(lx?0:PI/2);if(avoid&&hypot(x-avoid[0],z-avoid[1])<avoid[2]+.55)return false;
     const e=emprise(n),k=Array.isArray(sc)?sc:[sc,sc,sc],C=cos(yw),Sn=sin(yw),q=[99999,-99999,99999,-99999];for(const X of[e[0]*k[0],e[1]*k[0]])for(const Z of[e[2]*k[2],e[3]*k[2]]){const a=x+X*C+Z*Sn,b=z-X*Sn+Z*C;q[0]=min(q[0],a);q[1]=max(q[1],a);q[2]=min(q[2],b);q[3]=max(q[3],b)}
-    if(!libre(q))return false;if(seul&&(pose.some(p=>touche(q,p,.6))||q[0]<r.x0||q[1]>r.x1||q[2]<r.z0||q[3]>r.z1||avoid&&hypot(clamp(avoid[0],q[0],q[1])-avoid[0],clamp(avoid[1],q[2],q[3])-avoid[1])<avoid[2]))return false;g.kit(n,x,y,z,yw,sc);pose.push(q);return true};
+    if(!libre(q))return false;if(seul&&(pose.some(p=>croise(q,p,.6))||q[0]<r.x0||q[1]>r.x1||q[2]<r.z0||q[3]>r.z1||avoid&&hypot(clamp(avoid[0],q[0],q[1])-avoid[0],clamp(avoid[1],q[2],q[3])-avoid[1])<avoid[2]))return false;g.kit(n,x,y,z,yw,sc);pose.push(q);return true};
   // meuble unique : première place libre de la liste, puis le long des murs
   const un=(n,l,sc=1)=>{for(const p of l)if(put(n,p[0],p[1],p[2],sc))return true;const b=hw+emprise(n)[2]*sc-.02;for(const v of[-b,b])for(let u=0;u<hl-1;u+=.8)for(const k of[1,-1])if(put(n,u*k,v,v<0?0:PI,sc,true))return true;return false};
   const rug=(u,v,a,b,c=[120,120,120])=>{const p=(i,j)=>{const[x,z]=au(i,j);return[x,y+.025,z]};g.quad(p(u-a,v+b),p(u+a,v+b),p(u+a,v-b),p(u-a,v-b),c,M.cloth)};
