@@ -18,6 +18,8 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 - `js/relief.js` : modèles de cartes, terrassement, falaises, semis d'arbres et de rochers
 - `js/monde.js` : plan du château, collisions, chemins, maillages
 - `js/passages.js` : cages d'escalier, couloirs, galeries sur arcades, accès au chemin de ronde, empilement
+- `js/pieces.js` : pièces libres (fusion de rectangles, portes choisies, usage par niveau, toits des ailes)
+- `js/mobilier.js` : ameublement selon l'usage, sans meuble devant les portes
 - `js/blason.js` : héraldique, dessin de l'écu et blasonnement
 - `js/heros.js` : le joueur à pied, corps visible, équipement (protection, vitesse, vision), frappe, parade et tir à l'arc
 - `js/jeu.js` : économie, outils, interface, visite à pied, sauvegarde
@@ -31,9 +33,18 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 - À pied : ZQSD, souris, Maj pour courir, E pour agir, I pour s'équiper, clic gauche (ou F) pour frapper ou bander l'arc,
   clic droit (ou C) pour parer avec l'écu, Échap pour sortir
 
+## Construire une pièce
+
+1. Pièce : tracer un rectangle vide. En partant d'une pièce, on l'agrandit (en L, en T, en croix) ou on la fusionne avec sa voisine
+2. Portes : toucher un mur pour percer, toucher une porte pour murer. La vue passe au rez le temps du choix. Sans choix, une porte s'ouvre seule
+3. Chapelle, armurerie, cellier... : toucher la pièce pour lui donner cet usage. Il remplit toute la pièce, avec un seul clocher ou âtre,
+   et aucun meuble ne se pose devant une porte
+
+Une pièce de 128 m² compte comme deux pièces ordinaires pour les bonus, 192 m² comme trois, etc.
+
 ## Densifier un petit château
 
-- Avec un outil de pièce, toucher une pièce existante pose la nouvelle au-dessus (4 niveaux au plus)
+- Avec l'outil Pièce, toucher une pièce existante lui ajoute un étage (4 niveaux au plus)
 - La cage d'escalier (4 x 4 m) dessert les pièces et couloirs accolés, qui n'ont plus besoin de leur propre escalier
 - Le couloir et la galerie sur arcades se tracent d'un bâtiment ou d'une muraille à l'autre
 - Une porte s'ouvre d'elle-même sur le chemin de ronde quand un étage arrive à sa hauteur (souvent 3 niveaux pour une courtine)

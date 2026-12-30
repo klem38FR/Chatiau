@@ -23,11 +23,11 @@ function reach(b){if(b.keep||b.round)return[];const r=b.r,mx=b.cor?7:b.vis?5:3.5
   out.sort((a,b)=>a.c-b.c);const ends=out.filter(q=>(q.k%2===1)===lx);return(b.cor&&ends.length?ends:out).slice(0,b.cor?2:1)}
 // mitoyennetés, portes, accès aux murailles et niveaux desservis
 function derivePassages(){D.links=[];for(const s of D.segs)s.lk=[];const B=S.blocks.filter(b=>!b.round);for(const b of S.blocks)b.ct=[];for(const b of B){for(const o of B)if(o!==b){const c=contact(b,o);if(c)b.ct.push([o,...c])}if(b.vis)b.sc=visCorner(b)}
-  for(const b of B)for(const[o,s,a,e]of b.ct){const p=doorAt(b,o,s,a,e);for(let l=0;l<min(b.floors.length,o.floors.length);l++)if(shut(b,l)&&shut(o,l)){b.lv[l].sh[s].push([a,e]);b.lv[l].h[s].push([p-.65,p+.65,0,2.35,1])}}
-  for(const b of B){b.need=0;for(const k of reach(b)){if(!shut(b,k.L)){b.need=k.L+1;continue}k.y0=yOf(b,k.L);if(k.s.lk.some(q=>abs(q.a-k.a)<6&&abs(q.y-k.y0)>.5))continue;k.s.lk.push({a:k.a,y:k.y0});b.lv[k.L].h[k.k].push([k.p-.65,k.p+.65,0,2.35,1]);D.links.push(k)}}
+  portesMitoyennes(B);const pris=new Set;
+  for(const b of B){b.need=0;for(const k of reach(b)){if(b.g&&pris.has(b.g))break;if(!shut(b,k.L)){b.need=k.L+1;continue}k.y0=yOf(b,k.L);if(k.s.lk.some(q=>abs(q.a-k.a)<6&&abs(q.y-k.y0)>.5))continue;k.s.lk.push({a:k.a,y:k.y0});if(b.g)pris.add(b.g);b.lv[k.L].h[k.k].push([k.p-.65,k.p+.65,0,2.35,1]);D.links.push(k)}}
   for(const k of D.links){k.y1=max(k.y0,wallTop(k.s,k.a));k.m=max(.5,k.t-1.15/abs(k.dn))}
-  const flood=(seed,l)=>{const v=new Set(B.filter(b=>seed(b)&&shut(b,l)));for(const b of v)for(const[o]of b.ct)if(shut(o,l))v.add(o);return v};
-  const sv=[0,1,2,3,4].map(l=>flood(isVis,l));for(const b of S.blocks){const n=b.floors.length;b.tops=b.keep?n:b.cor?0:n-1;if(!b.keep&&!b.cor&&!b.vis&&n>1&&b.floors.every((f,l)=>!l||sv[l].has(b)))b.tops=0}
+  const flood=(seed,l)=>{const v=new Set(B.filter(b=>seed(b)&&shut(b,l)));for(const b of v)for(const o of b.op)if(shut(o,l))v.add(o);return v};
+  const sv=[0,1,2,3,4].map(l=>flood(isVis,l));for(const b of S.blocks){const n=b.floors.length;b.tops=b.keep?n:b.cor?0:n-1;if(!b.keep&&!b.cor&&!b.vis&&n>1&&b.floors.every((f,l)=>!l||sv[l].has(b)))b.tops=0;if(b.g&&b.chef!==b)b.tops=0}
   const ac=[0,1,2,3,4].map(l=>flood(b=>l?b.tops>=l:true,l));for(const b of S.blocks)b.iso=b.cor?b.floors.findIndex((f,l)=>l&&!ac[l].has(b)):-1}
 // porte vers la cour d'un couloir ou d'une cage
 function extOf(b){if(!shut(b,0))return null;const r=b.r,out=(s,p)=>{if(b.ct.some(c=>c[1]===s&&shut(c[0],0)&&p>c[2]-.9&&p<c[3]+.9))return null;const x=s===1?r.x1+1:s===3?r.x0-1:p,z=s===0?r.z0-1:s===2?r.z1+1:p,i=inMap(cellOf(x),cellOf(z))?D.occ[idx(cellOf(x),cellOf(z))]:2;return i&&i!==10&&i!==6&&i!==9?null:{s,p,x,z}};
@@ -48,7 +48,7 @@ function drawLandings(g,s){const o=s.out,z0=o>0?-1.12:-.8,z1=o>0?.8:1.12,lo=u=>t
 // une cage suit la hauteur des pièces et couloirs accolés
 function syncVis(){for(const b of S.blocks)b.r=rectOf(b);for(const v of S.blocks)if(v.vis){const m=min(5,max(0,...S.blocks.filter(o=>o!==v&&!o.round&&contact(v,o)).map(o=>o.floors.length)));while(v.floors.length<m)v.floors.push('vis')}}
 // point visé sur un bâtiment (ou une muraille), et non le terrain caché derrière
-function hitB(px,py,walls){for(let h=70;h>-4;h-=.3){const[x,z]=pick(px,py,h),cx=cellOf(x),cz=cellOf(z);if(!inMap(cx,cz))continue;const o=D.own[idx(cx,cz)];if(o&&o.floors&&h<yOf(o,o.floors.length)+.8&&h>o.y-.5){const p=[x,z];p.on=o;return p}if(walls&&D.segs.some(s=>segDist(s,x,z)<1.3&&h<topLine(s,along(s,x,z)[0])+.8))return[x,z];if(hAt(x,z)>=h)return null}return null}
+function hitB(px,py,walls){for(let h=70;h>-4;h-=.3){const[x,z]=pick(px,py,h),cx=cellOf(x),cz=cellOf(z);if(!inMap(cx,cz))continue;const o=D.own[idx(cx,cz)];if(o&&o.floors&&h<yOf(o,min(o.floors.length,cut+1))+(cut>3?.8:-.6)&&h>o.y-.5){const p=[x,z];p.on=o;p.h=h;return p}if(walls&&D.segs.some(s=>segDist(s,x,z)<1.3&&h<topLine(s,along(s,x,z)[0])+.8))return[x,z];if(hAt(x,z)>=h)return null}return null}
 // tracé d'un couloir : droit, d'un bâtiment (ou d'une muraille) au suivant
 function corLine(a,b){const x0=cellOf(a[0]),z0=cellOf(a[1]),dx=cellOf(b[0])-x0,dz=cellOf(b[1])-z0,h=abs(dx)>=abs(dz),st=h?sign0(dx):sign0(dz),n=max(abs(dx),abs(dz)),busy=i=>[2,3,4,7,8,10].includes(D.occ[i]),c=[];
   for(let k=0;k<=n&&c.length<14;k++){const x=x0+(h?k*st:0),z=z0+(h?0:k*st);if(!inMap(x,z))break;if(busy(idx(x,z))){if(c.length)break;continue}c.push([x,z])}
@@ -65,4 +65,4 @@ function planPass(t,a,b){const vis=t.k==='vis',o=vis?{x:cellOf(b[0]-1),z:cellOf(
 function visRoof(g,b,y){const r=b.r;g.at((r.x0+r.x1)/2,0,(r.z0+r.z1)/2,PI/4).cone(0,y,0,3.02,y+5,4,NT,M.slate);g.at(0,0,0)}
 // nouvelle pièce posée sur une autre
 function planStack(t,k){const n=k.floors.length,e=k.keep?'Ajoutez les étages du donjon depuis sa fiche':k.vis?"La cage d'escalier suit la hauteur des pièces voisines":!!k.cor!==(t.k==='cor')?(k.cor?"Au-dessus d'un couloir, posez un autre couloir":'Faites glisser de cette pièce vers la suivante'):n>=LMAX(k)?LMAX(k)+' niveaux au plus':'';
-  return{ok:!e,why:e,msg:`${RM[t.k==='cor'?'couloir':t.id][0]} à l'étage ${n}, sur : ${RM[k.floors[n-1]][0]}`,cost:e?{}:roomCost(k,1),draw:g=>{const r=k.r,y=yOf(k,n);g.at(0,0,0);g.box(r.x0-.1,y,r.z0-.1,r.x1+.1,y+FLOOR,r.z1+.1,NT,M.rubble);g.gable(r.x0-.1,r.z0-.1,r.x1+.1,r.z1+.1,y+FLOOR,min(k.w,k.d)*1.45,.45,NT,M.tile,NT,M.rubble)},apply:()=>{k.floors.push(t.k==='cor'?'couloir':t.id);syncVis()}}}
+  return{ok:!e,why:e,msg:`${t.k==='cor'?'Couloir':'Pièce vide'} à l'étage ${n}, sur : ${RM[k.floors[n-1]][0]}`,cost:e?{}:roomCost(k,1),draw:g=>{for(const v of grp(k)){const r=v.r,y=yOf(k,n);g.at(0,0,0);g.box(r.x0-.1,y,r.z0-.1,r.x1+.1,y+FLOOR,r.z1+.1,NT,M.rubble);g.gable(r.x0-.1,r.z0-.1,r.x1+.1,r.z1+.1,y+FLOOR,min(v.w,v.d)*1.45,.45,NT,M.tile,NT,M.rubble)}},apply:()=>{k.floors.push(t.k==='cor'?'couloir':'vide');syncVis()}}}
