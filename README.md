@@ -26,7 +26,7 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 ## Commandes (ordinateur)
 
 - Molette : zoom. Clic droit et glisser : tourner et incliner la vue. ZQSD ou flèches : se déplacer
-- R : pivoter le bâtiment, ou changer la taille du pinceau de terrassement. Suppr : démolir la sélection. Ctrl+Z, Ctrl+Y : annuler, rétablir
+- R : pivoter le bâtiment. Suppr : démolir la sélection. Ctrl+Z, Ctrl+Y : annuler, rétablir
 - À pied : ZQSD, souris, Maj pour courir, E pour agir, Échap pour sortir
 
 ## Densifier un petit château
@@ -39,7 +39,7 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 ## Cartes et relief
 
 - Sept cartes au choix en début de partie : butte, plaine, éperon, vallée, île, côte, deux collines (`CARTES` dans `js/relief.js`)
-- Onglet Terrain : élever, abaisser, aplanir, adoucir, rétablir le relief d'origine. Le coup de pinceau s'annule d'un bloc
+- Onglet Terrain : élever, abaisser, aplanir, adoucir, rétablir le relief d'origine. R change la taille du pinceau. Le coup de pinceau s'annule d'un bloc
 - Au-delà de 100 % de pente (45°, constante `SEUIL`), un versant devient une falaise : infranchissable, inconstructible, et elle peut
   fermer une enceinte. En dessous, il redevient une colline
 - Le sol sous les constructions est protégé. Creuser sous le niveau de l'eau forme un étang
