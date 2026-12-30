@@ -26,6 +26,7 @@ function derivePassages(){D.links=[];for(const s of D.segs)s.lk=[];const B=S.blo
   portesMitoyennes(B);const pris=new Set;
   for(const b of B){b.need=0;for(const k of reach(b)){if(b.g&&pris.has(b.g))break;if(!shut(b,k.L)){b.need=k.L+1;continue}k.y0=yOf(b,k.L);if(k.s.lk.some(q=>abs(q.a-k.a)<6&&abs(q.y-k.y0)>.5))continue;k.s.lk.push({a:k.a,y:k.y0});if(b.g)pris.add(b.g);b.lv[k.L].h[k.k].push([k.p-.65,k.p+.65,0,2.35,1]);D.links.push(k)}}
   for(const k of D.links){k.y1=max(k.y0,wallTop(k.s,k.a));k.m=max(.5,k.t-1.15/abs(k.dn))}
+  derivePonts();
   const flood=(seed,l)=>{const v=new Set(B.filter(b=>seed(b)&&shut(b,l)));for(const b of v)for(const o of b.op)if(shut(o,l))v.add(o);return v};
   const sv=[0,1,2,3,4].map(l=>flood(isVis,l));for(const b of S.blocks){const n=b.floors.length;b.tops=b.keep?n:b.cor?0:n-1;if(!b.keep&&!b.cor&&!b.vis&&n>1&&b.floors.every((f,l)=>!l||sv[l].has(b)))b.tops=0;if(b.g&&b.chef!==b)b.tops=0}
   const ac=[0,1,2,3,4].map(l=>flood(b=>l?b.tops>=l:true,l));for(const b of S.blocks)b.iso=b.cor?b.floors.findIndex((f,l)=>l&&!ac[l].has(b)):-1}
