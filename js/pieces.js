@@ -1,6 +1,6 @@
 "use strict";
 /* Pièces libres : un ou plusieurs rectangles fusionnés (même groupe g), des portes choisies, puis un usage par niveau. */
-const piece=b=>!!b&&!b.keep&&!b.cor&&!b.vis,grp=b=>b.g?S.blocks.filter(o=>o.g===b.g):[b],chef=b=>grp(b).reduce((a,c)=>c.w*c.d>a.w*a.d?c:a),surface=b=>grp(b).reduce((a,c)=>a+c.w*c.d,0),meme=(a,b)=>a===b||!!a.g&&a.g===b.g;
+const estPiece=b=>!!b&&!b.keep&&!b.cor&&!b.vis,grp=b=>b.g?S.blocks.filter(o=>o.g===b.g):[b],chef=b=>grp(b).reduce((a,c)=>c.w*c.d>a.w*a.d?c:a),surface=b=>grp(b).reduce((a,c)=>a+c.w*c.d,0),meme=(a,b)=>a===b||!!a.g&&a.g===b.g;
 // une grande pièce vaut plusieurs pièces ordinaires (une par tranche de 64 m²)
 const unites=c=>max(1,floor(c/16));
 function lierPieces(){for(const b of S.blocks){b.chef=chef(b);b.floors=b.chef.floors}}
@@ -17,14 +17,14 @@ const pente=cs=>{const h=cs.map(i=>HB[(((i/N)|0)*2+1)*V+(i%N)*2+1]);return max(.
 function libreCases(cs){for(const i of cs){const x=i%N,z=(i/N)|0,c=D.occ[i];if(x<2||z<2||x>N-3||z>N-3)return'Hors du domaine';if(D.wat[i])return"Il y a de l'eau ou un fossé ici";if(c===9)return'Terrain trop escarpé';if(c)return c===2||c===3||c===7||c===8?'Trop près des murailles':"L'emplacement est déjà bâti";}return''}
 function fantome(g,R,y,n){g.at(0,0,0);for(const o of R){const r=rectOf(o);g.box(r.x0,y-2,r.z0,r.x1,y+n*FLOOR,r.z1,NT,M.rubble);g.gable(r.x0,r.z0,r.x1,r.z1,y+n*FLOOR,min(o.w,o.d)*1.2,.4,NT,M.tile,NT,M.rubble)}}
 // fusion de deux pièces en contact
-function peutFondre(k,o){if(!piece(k)||!piece(o))return'Seules des pièces peuvent fusionner';if(meme(k,o))return'Ces rectangles forment déjà une seule pièce';if(!grp(k).some(a=>grp(o).some(b=>contact(a,b))))return"Ces pièces ne se touchent pas : agrandissez l'une vers l'autre";if(k.floors.length!==o.floors.length)return'Il faut le même nombre de niveaux pour fusionner';return''}
+function peutFondre(k,o){if(!estPiece(k)||!estPiece(o))return'Seules des pièces peuvent fusionner';if(meme(k,o))return'Ces rectangles forment déjà une seule pièce';if(!grp(k).some(a=>grp(o).some(b=>contact(a,b))))return"Ces pièces ne se touchent pas : agrandissez l'une vers l'autre";if(k.floors.length!==o.floors.length)return'Il faut le même nombre de niveaux pour fusionner';return''}
 function fondre(k,o){const a=chef(k),b=chef(o),old=[...grp(a),...grp(b)],R=ailes(old,[]);return formePiece(old,R,{floors:a.floors.map((f,l)=>f==='vide'?b.floors[l]:f),door:a.door,rf:a.rf||b.rf})}
 function planFusion(k,o){const e=peutFondre(k,o);return{ok:!e,why:e,msg:`Fusionner ${RM[mainF(chef(k))][0]} et ${RM[mainF(chef(o))][0]}`,cost:{},draw:g=>fantome(g,[...grp(k),...grp(o)],k.y,k.floors.length),apply:()=>{fondre(k,o)}}}
 // pièces accolées de même usage et de même hauteur, de proche en proche
-function jumelles(b){const out=[],q=[...grp(b)],f=b.floors.join();for(const c of q)for(const o of S.blocks)if(piece(o)&&!q.includes(o)&&o.floors.join()===f&&contact(c,o)){for(const p of grp(o))q.push(p);out.push(chef(o))}return out}
+function jumelles(b){const out=[],q=[...grp(b)],f=b.floors.join();for(const c of q)for(const o of S.blocks)if(estPiece(o)&&!q.includes(o)&&o.floors.join()===f&&contact(c,o)){for(const p of grp(o))q.push(p);out.push(chef(o))}return out}
 function planPiece(t,a,b){const k=a.on;
   if(k&&a===b)return planStack(t,k);
-  if(k&&!piece(k))return{ok:false,why:"Partez d'une pièce pour l'agrandir, ou d'un terrain libre",cost:{}};
+  if(k&&!estPiece(k))return{ok:false,why:"Partez d'une pièce pour l'agrandir, ou d'un terrain libre",cost:{}};
   if(k&&b.on&&!meme(k,b.on))return planFusion(k,b.on);
   if(k){const old=grp(k),c=chef(k),n=k.floors.length,has=cellules(old),nw=[...cellules([rect(a,b.sol||b,2,14)])].filter(i=>!has.has(i));if(!nw.length)return{ok:false,why:"Faites glisser hors de la pièce pour l'agrandir",cost:{}};
     let e=libreCases(nw)||(pente([...has,...nw])>3.4?'Terrain trop pentu':'');const R=e?null:ailes(old,decoupe(nw)),all=has.size+nw.length;if(!e&&!R)e='Chaque aile doit faire 4 m de large au moins';if(!e&&all>200)e='800 m² au plus par pièce';
