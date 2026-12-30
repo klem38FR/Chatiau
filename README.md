@@ -15,7 +15,8 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 
 - `index.html` : page, styles et interface
 - `js/moteur.js` : rendu PBR (ombres douces, occlusion ambiante, HDR), géométrie, chargement
-- `js/monde.js` : relief, plan du château, collisions, chemins, maillages
+- `js/relief.js` : modèles de cartes, terrassement, falaises, semis d'arbres et de rochers
+- `js/monde.js` : plan du château, collisions, chemins, maillages
 - `js/passages.js` : cages d'escalier, couloirs, galeries sur arcades, accès au chemin de ronde, empilement
 - `js/blason.js` : héraldique, dessin de l'écu et blasonnement
 - `js/jeu.js` : économie, outils, interface, visite à pied, sauvegarde
@@ -25,7 +26,7 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 ## Commandes (ordinateur)
 
 - Molette : zoom. Clic droit et glisser : tourner et incliner la vue. ZQSD ou flèches : se déplacer
-- R : pivoter le bâtiment. Suppr : démolir la sélection. Ctrl+Z, Ctrl+Y : annuler, rétablir
+- R : pivoter le bâtiment, ou changer la taille du pinceau de terrassement. Suppr : démolir la sélection. Ctrl+Z, Ctrl+Y : annuler, rétablir
 - À pied : ZQSD, souris, Maj pour courir, E pour agir, Échap pour sortir
 
 ## Densifier un petit château
@@ -34,6 +35,15 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 - La cage d'escalier (4 x 4 m) dessert les pièces et couloirs accolés, qui n'ont plus besoin de leur propre escalier
 - Le couloir et la galerie sur arcades se tracent d'un bâtiment ou d'une muraille à l'autre
 - Une porte s'ouvre d'elle-même sur le chemin de ronde quand un étage arrive à sa hauteur (souvent 3 niveaux pour une courtine)
+
+## Cartes et relief
+
+- Sept cartes au choix en début de partie : butte, plaine, éperon, vallée, île, côte, deux collines (`CARTES` dans `js/relief.js`)
+- Onglet Terrain : élever, abaisser, aplanir, adoucir, rétablir le relief d'origine. Le coup de pinceau s'annule d'un bloc
+- Au-delà de 100 % de pente (45°, constante `SEUIL`), un versant devient une falaise : infranchissable, inconstructible, et elle peut
+  fermer une enceinte. En dessous, il redevient une colline
+- Le sol sous les constructions est protégé. Creuser sous le niveau de l'eau forme un étang
+- Seuls les écarts avec la carte sont enregistrés (`S.map`, `S.rel`). Les parties sans carte reprennent sur la butte, à l'identique
 
 ## Vérifier les shaders
 

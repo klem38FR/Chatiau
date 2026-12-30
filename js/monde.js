@@ -1,6 +1,5 @@
 "use strict";
-/* Le monde : relief, plan du château, collisions, chemins et maillages. */
-const N=120,CS=2,HALF=120,cellOf=v=>floor((v+HALF)/CS),mid=c=>c*CS-HALF+1,idx=(x,z)=>z*N+x,inMap=(x,z)=>x>=0&&z>=0&&x<N&&z<N;
+/* Le monde : plan du château, collisions, chemins et maillages. */
 const FLOOR=3.8,BASE=.15,WH=[0,4.2,7,8.4],DECK=[0,7,10,11.8],TR=3.15,TI=1.75;
 const LVN=['','Palissade','Courtine à créneaux','Courtine à mâchicoulis'],TLN=['','Tour de guet en bois','Tour à archères','Tour à mâchicoulis et toit en poivrière'];
 const HPW=[0,150,500,850],HPT=[0,200,600,950],RNG=[0,14,18,22];
@@ -16,25 +15,9 @@ const RN={o:'or',b:'bois',p:'pierres',f:'vivres'},TOWERC=[0,{b:50},{p:60,b:10,o:
 const MOAT=1,ROAD=2,CLEAR=4;
 let S,D={};
 const ARMS0={part:'plain',a:'azur',b:'or',ch:'lys',cc:'or',n:3,nom:'Maison de Hautecombe'};
-const fresh=(free=false)=>({v:2,free,res:{o:900,b:1600,p:3000,f:300},pop:4,time:.40,nid:1,towers:[],walls:[],blocks:[],dom:[],cells:startCells(),noon:false,arms:{...ARMS0}});
+let carteChoisie='butte';
+const fresh=(free=false)=>({v:2,free,map:carteChoisie,rel:'',res:{o:900,b:1600,p:3000,f:300},pop:4,time:.40,nid:1,towers:[],walls:[],blocks:[],dom:[],cells:startCells(carteChoisie),noon:false,arms:{...ARMS0}});
 const tw=id=>S.towers.find(t=>t.id===id);
-
-/* ---------- Relief ---------- */
-const riverX=z=>80+10*sin(z*.028+.6)+4*sin(z*.071),riverD=(x,z)=>abs(x-riverX(z))-6,roadX=z=>-14+9*sin((z-30)*.05);
-const fbm3=(x,z)=>noise(x,z)*.55+noise(x*2.1+5,z*2.1)*.3+noise(x*4.3,z*4.3+9)*.15;
-// butte : pente douce dans la direction (gx,gz), falaise ailleurs
-function mesa(x,z,cx,cz,R,H,steep,soft,gx,gz,sq=1){const dx=(x-cx)*sq,dz=z-cz,d=hypot(dx,dz)||1,a=atan2(dz,dx),r=R*(1+.16*(noise(cos(a)*1.7+cx,sin(a)*1.7+cz)-.5)*2)+2.4*(noise(x*.16,z*.16)-.5),s=smooth(-.05,.72,(dx*gx+dz*gz)/d);const w=lerp(steep,soft,s);let t=1-clamp((d-r)/w,0,1);t=lerp(t*t*(3-2*t),1-(1-t)*(1-t)*(1-t*.35),(1-s)*.55);return H*t}
-function hF(x,z){const d=riverD(x,z),r=max(abs(x),abs(z)),A=mesa(x,z,-4,-14,48,15,7,50,-.42,.91,.92);
-  let h=1.3+3.4*(fbm3(x*.022+3,z*.022)-.38)*(1-smooth(4,14,A)*.8);h+=A;h=max(h,mesa(x,z,-94,-86,24,23,8,46,-.6,-.8)+1);h=max(h,mesa(x,z,113,30,20,19,9,50,.95,.3)+1);h+=mesa(x,z,-86,52,6,7.5,30,44,.3,.6);h+=mesa(x,z,30,104,4,5,24,34,0,1);
-  if(r>112)h+=smooth(112,250,r)*(12+50*fbm3(x*.0085+7,z*.0085))*smooth(8,60,d);
-  h+=(noise(x*.31,z*.31)-.5)*.22;if(d<11)h=lerp(-3.6,h,smooth(-3,abs(z-30)<34&&x>0?8:10.5,d));return h}
-const V=2*HALF+1,HB=new Float32Array(V*V);let VH=new Float32Array(V*V);
-for(let j=0;j<V;j++)for(let i=0;i<V;i++)HB[j*V+i]=hF(i-HALF,j-HALF);
-const samp=(A,x,z)=>{const u=x+HALF,v=z+HALF,i=floor(u),j=floor(v);if(i<0||j<0||i>=V-1||j>=V-1)return hF(x,z);const f=u-i,g=v-j,a=j*V+i;return lerp(lerp(A[a],A[a+1],f),lerp(A[a+V],A[a+V+1],f),g)};
-let FLAT=false;const hAt=(x,z)=>FLAT?0:samp(VH,x,z),hB=(x,z)=>samp(HB,x,z),slopeAt=(x,z)=>hypot(hAt(x+.6,z)-hAt(x-.6,z),hAt(x,z+.6)-hAt(x,z-.6))/1.2;
-const STEEP=new Uint8Array(N*N),RIV=new Uint8Array(N*N);
-for(let z=0;z<N;z++)for(let x=0;x<N;x++){let a=99,b=-99;for(const i of[0,1,2])for(const j of[0,1,2]){const h=HB[(z*2+j)*V+x*2+i];a=min(a,h);b=max(b,h)}const i=idx(x,z);RIV[i]=HB[(z*2+1)*V+x*2+1]<-.75?1:0;STEEP[i]=!RIV[i]&&b-a>2.15?1:0}
-function startCells(){const a=new Uint8Array(N*N);for(let z=cellOf(34);z<N;z++){const c=cellOf(roadX(mid(z)));a[idx(c,z)]|=ROAD;a[idx(c-1,z)]|=ROAD}return a}
 
 /* ---------- Plan : occupation, enceinte, niveaux ---------- */
 function seg(w){const a=tw(w.a),b=tw(w.b),l=hypot(b.x-a.x,b.z-a.z);return{x:a.x,z:a.z,dx:(b.x-a.x)/l,dz:(b.z-a.z)/l,l,A:a,B:b}}
@@ -45,6 +28,7 @@ const avgH=o=>{let s=0,n=0;for(let z=o.z;z<o.z+o.d;z++)for(let x=o.x;x<o.x+o.w;x
 const topLine=(s,a)=>lerp(s.A.y,s.B.y,clamp(a/s.l,0,1))+s.lift+WH[s.w.lv];
 const GR=2.05,GO=3.75; // tours du châtelet : rayon, écart au centre
 function derive(){
+  syncRelief();
   const occ=new Uint8Array(N*N),own=new Array(N*N),wat=new Uint8Array(N*N),br=new Uint8Array(N*N),brY=new Float32Array(N*N),mw=new Float32Array(N*N).fill(-99);
   for(const t of S.towers)t.y=hB(t.x,t.z);
   const segs=S.walls.map(w=>({...seg(w),w})),cx=S.towers.reduce((a,t)=>a+t.x,0)/(S.towers.length||1),cz=S.towers.reduce((a,t)=>a+t.z,0)/(S.towers.length||1);
@@ -60,7 +44,9 @@ function derive(){
   {const vu=new Uint8Array(N*N);for(let i0=0;i0<N*N;i0++)if(S.cells[i0]&MOAT&&!vu[i0]){const g=[i0];vu[i0]=1;const H=i=>HB[(((i/N)|0)*2+1)*V+(i%N)*2+1];for(const i of g){const x=i%N,z=(i/N)|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(inMap(x+a,z+b)){const j=idx(x+a,z+b);if(S.cells[j]&MOAT&&!vu[j]){vu[j]=1;g.push(j)}}}
       const hs=g.map(H).sort((a,b)=>a-b),lv=hs[floor(hs.length*.04)]-.75;for(const i of g)mw[i]=lv}}
   // tabliers des ponts de route
-  {const vu=new Uint8Array(N*N);for(let i0=0;i0<N*N;i0++)if(br[i0]&&!vu[i0]){const g=[i0];vu[i0]=1;let s=0,n=0;for(const i of g){const x=i%N,z=(i/N)|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(inMap(x+a,z+b)){const j=idx(x+a,z+b);if(br[j]&&!vu[j]){vu[j]=1;g.push(j)}else if(!wat[j]&&S.cells[j]&ROAD){s+=hB(mid(x+a*2),mid(z+b*2));n++}}}const y=n?s/n+.15:.7;for(const i of g)brY[i]=y;for(const i of g){const x=i%N,z=(i/N)|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(inMap(x+a,z+b)){const j=idx(x+a,z+b);if(!wat[j]&&S.cells[j]&ROAD&&!vu[j]){vu[j]=1;br[j]=1;brY[j]=y}}}}}
+  {const vu=new Uint8Array(N*N);for(let i0=0;i0<N*N;i0++)if(br[i0]&&!vu[i0]){const g=[i0],bord=[];vu[i0]=1;for(const i of g){const x=i%N,z=(i/N)|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(inMap(x+a,z+b)){const j=idx(x+a,z+b);if(br[j]&&!vu[j]){vu[j]=1;g.push(j)}else if(!wat[j]&&S.cells[j]&ROAD)bord.push([x+a,z+b,max(.2,(hB(mid(x+a),mid(z+b))+hB(mid(x+a*2),mid(z+b*2)))/2)])}}
+    // le tablier rejoint chaque rive à sa hauteur
+    const ty=(x,z)=>{let s=0,n=0;for(const[X,Z,h]of bord){const w=1/max(.3,hypot(X-x,Z-z)-.7);s+=h*w;n+=w}return n?s/n+.15:.7};for(const i of g)brY[i]=ty(i%N,(i/N)|0);for(const i of g){const x=i%N,z=(i/N)|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(inMap(x+a,z+b)){const j=idx(x+a,z+b);if(!wat[j]&&S.cells[j]&ROAD&&!vu[j]){vu[j]=1;br[j]=1;brY[j]=ty(x+a,z+b)}}}}}
   const put=(o,k)=>{for(let z=o.z;z<o.z+o.d;z++)for(let x=o.x;x<o.x+o.w;x++)if(inMap(x,z)){occ[idx(x,z)]=k;own[idx(x,z)]=o}};
   S.dom.forEach(o=>put(o,DOM[o.k].zone?6:1));S.blocks.forEach(b=>put(b,b.floors[0]==='arcade'?10:4));
   for(const s of segs)if(s.g!=null)for(const o of[s.out,-s.out]){let a=0,b=0;for(let d=1.5;d<24;d+=.5){const x=cellOf(s.gx-s.dz*d*o),z=cellOf(s.gz+s.dx*d*o),m=inMap(x,z)&&wat[idx(x,z)];if(m){if(!a)a=d;b=d}else if(a||d>11)break}
@@ -128,30 +114,34 @@ function route(sx,sz,gx,gz,cost){const s=idx(sx,sz),g=idx(gx,gz),G=new Float32Ar
 const C={wood:[110,78,50],iron:[72,74,80],red:[142,32,44],or:[206,160,66],linen:[216,204,176],hay:[194,163,92],fire:[255,150,56],dark:[52,46,42]};
 const mesh={terrain:new Mesh,water:new Mesh,castle:new Mesh,blocks:new Mesh,dom:new Mesh,over:new Mesh,ghost:new Mesh};let inst={};
 const frac4=(x,z,t)=>{let n=0;for(const a of[-.99,.99])for(const b of[-.99,.99]){const X=cellOf(x+a),Z=cellOf(z+b);if(inMap(X,Z)&&t(idx(X,Z)))n++}return n/4};
-let farGeo=null;
-function mkTerrain(){const g=new Geo(V*V*6+90000),Cr=new Uint8Array(V*V*3);
+let farGeo=null,farEau=null,solG=null;const solC=new Uint8Array(V*V*3),solN=new Float32Array(V*V*3);
+// sommets du sol pour les carreaux de (i0,j0) à (i1,j1) exclus ; chaque carreau garde sa place dans le tampon
+function solNorm(i0,j0,i1,j1){const h=(a,b)=>VH[clamp(b,0,V-1)*V+clamp(a,0,V-1)];for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const a=h(i+1,j)-h(i-1,j),b=h(i,j+1)-h(i,j-1),l=hypot(a,2,b),k=(j*V+i)*3;solN[k]=-a/l;solN[k+1]=2/l;solN[k+2]=-b/l}}
+function solEcris(i0,j0,i1,j1){const g=solG,P=(i,j)=>{const k=j*V+i,q=k*3;g.v(i-HALF,VH[k],j-HALF,solN[q],solN[q+1],solN[q+2],[solC[q],solC[q+1],solC[q+2]],M.ground)};
+  for(let j=j0;j<j1;j++){g.n=(j*(V-1)+i0)*6;for(let i=i0;i<i1;i++){const a=j*V+i;if(abs(VH[a]-VH[a+V+1])<abs(VH[a+1]-VH[a+V])){P(i,j);P(i,j+1);P(i+1,j+1);P(i,j);P(i+1,j+1);P(i+1,j)}else{P(i,j);P(i,j+1);P(i+1,j);P(i+1,j);P(i,j+1);P(i+1,j+1)}}}}
+function retoucheSol(i0,j0,i1,j1){if(!solG)return;i0=max(0,i0-1);j0=max(0,j0-1);i1=min(V-1,i1+1);j1=min(V-1,j1+1);const n=solG.n;solNorm(i0,j0,i1,j1);solEcris(i0,j0,i1,j1);solG.n=n;gl.bindBuffer(gl.ARRAY_BUFFER,mesh.terrain.b);for(let j=j0;j<j1;j++){const o=(j*(V-1)+i0)*120;gl.bufferSubData(gl.ARRAY_BUFFER,o,new Uint8Array(solG.buf,o,(i1-i0)*120))}shSV=null}
+function mkTerrain(){const g=solG||(solG=new Geo(V*V*6+90000)),Cr=solC;
   const near=new Uint8Array(N*N);for(const o of S.dom){const z=DOM[o.k].zone;for(let j=o.z-1;j<o.z+o.d+1;j++)for(let i=o.x-1;i<o.x+o.w+1;i++)if(inMap(i,j)){const e=j<o.z||i<o.x||j>=o.z+o.d||i>=o.x+o.w;near[idx(i,j)]=max(near[idx(i,j)],z?(e||o.k==='pature'?0:o.k==='champ'?230:90):e?110:200)}}
   for(let j=0;j<V;j++)for(let i=0;i<V;i++){const x=i-HALF,z=j-HALF,k=(j*V+i)*3,n4=[0,0,0,0];let rd=frac4(x,z,q=>S.cells[q]&ROAD),ct=frac4(x,z,q=>D.inside[q]),nr=0;for(const a of[-.99,.99])for(const b of[-.99,.99]){const X=cellOf(x+a),Z=cellOf(z+b);if(inMap(X,Z))nr+=near[idx(X,Z)]/4}const mo=frac4(x,z,q=>S.cells[q]&MOAT),h=VH[j*V+i];
-    Cr[k]=clamp(max(rd*255,nr,ct*70+(ct?noise(x*.2,z*.2)*70:0)),0,255);Cr[k+1]=ct*200;Cr[k+2]=clamp(max(smooth(1.2,-1.6,h)*255*(riverD(x,z)<14?1:0),mo*235),0,255)}
-  const nv=(i,j)=>{const h=(a,b)=>{const x=clamp(a,0,V-1),z=clamp(b,0,V-1);return VH[z*V+x]};const a=h(i+1,j)-h(i-1,j),b=h(i,j+1)-h(i,j-1),l=hypot(a,2,b);return[-a/l,2/l,-b/l]},Nn=new Float32Array(V*V*3);for(let j=0;j<V;j++)for(let i=0;i<V;i++){const n=nv(i,j),k=(j*V+i)*3;Nn[k]=n[0];Nn[k+1]=n[1];Nn[k+2]=n[2]}
-  const P=(i,j)=>{const k=j*V+i,q=k*3;g.v(i-HALF,VH[k],j-HALF,Nn[q],Nn[q+1],Nn[q+2],[Cr[q],Cr[q+1],Cr[q+2]],M.ground)};
-  for(let j=0;j<V-1;j++)for(let i=0;i<V-1;i++){const a=j*V+i;if(abs(VH[a]-VH[a+V+1])<abs(VH[a+1]-VH[a+V])){P(i,j);P(i,j+1);P(i+1,j+1);P(i,j);P(i+1,j+1);P(i+1,j)}else{P(i,j);P(i,j+1);P(i+1,j);P(i+1,j);P(i,j+1);P(i+1,j+1)}}
-  if(!farGeo){farGeo=new Geo(60000);const st=10,E=400,h={},H=(x,z)=>h[x+','+z]??=hF(x,z);for(let z=-E;z<E;z+=st)for(let x=-E;x<E;x+=st){if(x>=-HALF&&x<HALF&&z>=-HALF&&z<HALF)continue;for(const[a,b]of[[0,0],[0,st],[st,st],[0,0],[st,st],[st,0]]){const X=x+a,Z=z+b,nx=H(X+st,Z)-H(X-st,Z),nz=H(X,Z+st)-H(X,Z-st),l=hypot(nx,2*st,nz);farGeo.v(X,H(X,Z)-(max(abs(X),abs(Z))===HALF?.0:0),Z,-nx/l,2*st/l,-nz/l,[Z>HALF-1&&abs(X-roadX(Z))<6?120:0,0,clamp(smooth(1.2,-1.6,H(X,Z))*255,0,255)],M.ground)}}}
+    Cr[k]=clamp(max(rd*255,nr,ct*70+(ct?noise(x*.2,z*.2)*70:0)),0,255);Cr[k+1]=ct*200;Cr[k+2]=clamp(max(smooth(1.2,-1.6,h)*255*(riverD(x,z)<14||eauPres(x,z)?1:0),mo*235),0,255)}
+  solNorm(0,0,V-1,V-1);solEcris(0,0,V-1,V-1);
+  if(!farGeo){farGeo=new Geo(60000);const st=10,E=400,h={},H=(x,z)=>h[x+','+z]??=hF(x,z);for(let z=-E;z<E;z+=st)for(let x=-E;x<E;x+=st){if(x>=-HALF&&x<HALF&&z>=-HALF&&z<HALF)continue;for(const[a,b]of[[0,0],[0,st],[st,st],[0,0],[st,st],[st,0]]){const X=x+a,Z=z+b,nx=H(X+st,Z)-H(X-st,Z),nz=H(X,Z+st)-H(X,Z-st),l=hypot(nx,2*st,nz);farGeo.v(X,H(X,Z)-(max(abs(X),abs(Z))===HALF?.0:0),Z,-nx/l,2*st/l,-nz/l,[Z>HALF-1&&abs(X-roadX(Z))<6?120:0,0,clamp(smooth(1.2,-1.6,H(X,Z))*255,0,255)],M.ground)}}
+    // jointure : comble l'écart entre le bord détaillé (1 m) et le lointain (10 m)
+    for(const[ox,oz,dx,dz]of[[-HALF,-HALF,1,0],[-HALF,HALF,1,0],[-HALF,-HALF,0,1],[HALF,-HALF,0,1]])for(let k=0;k<2*HALF;k++){const P=k=>{const x=ox+dx*k,z=oz+dz*k,e=floor(k/st)*st,y=samp(HN,min(x,HALF-.001),min(z,HALF-.001)),c=lerp(H(ox+dx*e,oz+dz*e),e<2*HALF?H(ox+dx*(e+st),oz+dz*(e+st)):0,(k-e)/st);return[x,z,max(y,c)+.02,min(y,c)-.3]},a=P(k),b=P(k+1);if(a[2]-a[3]<.5&&b[2]-b[3]<.5)continue;const v=(q,t)=>farGeo.v(q[0],q[t],q[1],dz*.8,.6,dx*.8,[0,0,0],M.ground);v(a,2);v(b,2);v(b,3);v(a,2);v(b,3);v(a,3);v(a,2);v(b,3);v(b,2);v(a,2);v(a,3);v(b,3)}}
   g.room(farGeo.n);g.u8.set(new Uint8Array(farGeo.buf,0,farGeo.n*20),g.n*20);g.n+=farGeo.n;mesh.terrain.set(g);mkWater()}
+const eauPres=(x,z)=>{const a=cellOf(x),b=cellOf(z);return inMap(a,b)&&RIVE[idx(a,b)]};
 function mkWater(){const g=new Geo(30000),q=(x,z,s,y,H)=>{const c=[[x,z],[x,z+s],[x+s,z+s],[x+s,z]],d=c.map(([a,b])=>y-H(a,b));if(max(...d)<-.05)return;for(const k of[0,1,2,0,2,3])g.v(c[k][0],y,c[k][1],0,1,0,[clamp(d[k]/3*255,0,255),0,0],M.water)};
-  for(let z=-400;z<400;z+=z>=-HALF&&z<HALF?2:10)for(let x=30;x<130;x+=z>=-HALF&&z<HALF?2:10){if(riverD(x+1,z+1)>12)continue;const s=z>=-HALF&&z<HALF?2:10;q(x,z,s,-1.0,x+s<=HALF&&s===2?hAt:hF)}
+  if(!farEau){farEau=[];const E=MC.mer?760:400;for(let z=-E;z<E;z+=10)for(let x=-E;x<E;x+=10){if(x>=-HALF&&x<HALF&&z>=-HALF&&z<HALF)continue;const m=MC.d(x+5,z+5);if(m<=16)farEau.push([x,z])}}
+  for(const[x,z]of farEau)q(x,z,10,EAU,hF);
+  for(let z=0;z<N;z++)for(let x=0;x<N;x++)if(RIVE[idx(x,z)]||riverD(mid(x),mid(z))<=12)q(x*2-HALF,z*2-HALF,2,EAU,hAt);
   for(let z=0;z<N;z++)for(let x=0;x<N;x++){let y=-99,b=9e9;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)if(inMap(x+i,z+j)){const k=idx(x+i,z+j);if(S.cells[k]&MOAT){y=max(y,D.mw[k])}}if(y<-90)continue;const X=x*2-HALF,Z=z*2-HALF;if(!(S.cells[idx(x,z)]&MOAT)&&HB[(z*2+1)*V+x*2+1]<y+.2)continue;for(const[a,c]of[[0,0],[1,0],[0,1],[1,1]])q(X+a,Z+c,1,y,hAt)}
   mesh.water.set(g)}
-// Semis fixes : arbres, rochers, falaises, herbes
-const TREES=[],ROCKS=[],TUFT=[];
-{const r=rng(7);for(let k=0;k<9000&&TREES.length<(Q>1?1500:Q?900:500);k++){const x=(r()-.5)*560,z=(r()-.5)*560,n=noise(x*.03+4,z*.03+2)*.7+noise(x*.09,z*.09)*.3,o=max(abs(x),abs(z))>HALF;if(riverD(x,z)<5||abs(x-roadX(z))<5&&z>28)continue;const h=o?hF(x,z):hB(x,z),d=hypot(x+4,z+14);if(d<56&&h>10)continue;if(n<(o?.44:.56)&&r()>.06)continue;const sl=o?.3:hypot(hB(x+1,z)-hB(x-1,z),hB(x,z+1)-hB(x,z-1))/2;if(sl>.95)continue;const pin=noise(x*.02+30,z*.02)>.52||h>26;TREES.push({x,z,s:.8+r()*.55,m:pin?['sapin1','sapin2'][r()*2|0]:['chene1','chene2','chene3'][r()*3|0],r:r()*TAU,c:.82+r()*.36})}
- for(let k=0;k<2200;k++){const x=(r()-.5)*236,z=(r()-.5)*236,gx=(hB(x+1.5,z)-hB(x-1.5,z))/3,gz=(hB(x,z+1.5)-hB(x,z-1.5))/3,g=hypot(gx,gz);if(g>1.15){if(ROCKS.some(q=>q.f&&hypot(q.x-x,q.z-z)<4.4))continue;ROCKS.push({f:1,x,z,m:r()<.5?'falaise1':'falaise2',y:hB(x,z)-.6,r:atan2(-gx,-gz),s:.8+r()*.55})}else if((g>.55&&r()<.35)||r()<.03){if(riverD(x,z)<2)continue;ROCKS.push({x,z,m:r()<.5?'rocher1':'rocher2',y:hB(x,z),r:r()*TAU,s:.3+r()*r()*1.1})}}
- for(let k=0;k<(Q>1?26000:Q?6000:0);k++){const x=(r()-.5)*238,z=(r()-.5)*238;if(noise(x*.12+50,z*.12)<.28+r()*.3)continue;TUFT.push([x,z,r()*TAU,.6+r()*.75])}}
 const freeC=(x,z)=>{const a=cellOf(x),b=cellOf(z);if(!inMap(a,b))return true;const i=idx(a,b);return!(D.occ[i]&&D.occ[i]!==9)&&!(S.cells[i])&&!D.inside[i]};
 function mkNature(){for(const k of['chene1','chene2','chene3','sapin1','sapin2','buisson','rocher1','rocher2','falaise1','falaise2','herbe','ble'])inst[k].data.length=0;
-  for(const t of TREES)if(freeC(t.x,t.z))inst[t.m].add(t.x,hAt(t.x,t.z)-.15,t.z,t.r,t.c,t.c,t.c,0,t.s);
-  for(const t of TREES)if(t.r<1.3&&freeC(t.x+2.5,t.z+1.5)&&abs(t.x)<HALF)inst.buisson.add(t.x+2.5,hAt(t.x+2.5,t.z+1.5)-.05,t.z+1.5,t.r,1,1,1,0,.7+t.s*.6);
-  for(const k of ROCKS){const a=cellOf(k.x),b=cellOf(k.z),i=idx(a,b);if(D.occ[i]&&D.occ[i]!==9||S.cells[i]&(MOAT|ROAD)||D.inside[i]&&!k.f)continue;if(k.f&&(S.towers.some(t=>hypot(t.x-k.x,t.z-k.z)<4.5)||D.segs.some(s=>segDist(s,k.x,k.z)<2.6)))continue;inst[k.m].add(k.x,k.y,k.z,k.r,1,1,1,0,k.s)}
+  const pousse0=t=>!relId||max(abs(t.x),abs(t.z))>=HALF-1||!touche(t.x,t.z)||slopeAt(t.x,t.z)<.95&&hAt(t.x,t.z)>-.3;
+  for(const t of TREES)if(freeC(t.x,t.z)&&pousse0(t))inst[t.m].add(t.x,hAt(t.x,t.z)-.15,t.z,t.r,t.c,t.c,t.c,0,t.s);
+  for(const t of TREES)if(t.r<1.3&&pousse0(t)&&freeC(t.x+2.5,t.z+1.5)&&abs(t.x)<HALF)inst.buisson.add(t.x+2.5,hAt(t.x+2.5,t.z+1.5)-.05,t.z+1.5,t.r,1,1,1,0,.7+t.s*.6);
+  for(const k of relId?ROCKS.filter(k=>!touche(k.x,k.z)).concat(EBOUL):ROCKS){const a=cellOf(k.x),b=cellOf(k.z),i=idx(a,b);if(D.occ[i]&&D.occ[i]!==9||S.cells[i]&(MOAT|ROAD)||D.inside[i]&&!k.f)continue;if(k.f&&(S.towers.some(t=>hypot(t.x-k.x,t.z-k.z)<4.5)||D.segs.some(s=>segDist(s,k.x,k.z)<2.6)))continue;inst[k.m].add(k.x,k.y,k.z,k.r,1,1,1,0,k.s)}
   for(const[x,z,a,s]of TUFT){const c=idx(cellOf(x),cellOf(z));if(D.occ[c]||S.cells[c]&~CLEAR||D.inside[c]&&s<1.15||hAt(x,z)<-.4||slopeAt(x,z)>.8)continue;inst.herbe.add(x,hAt(x,z)-.03,z,a,1,1,1,0,s*(D.inside[c]?.45:.8))}
   for(const o of S.dom)if(o.k==='champ'){const r=rectOf(o);for(let z=r.z0+.5;z<r.z1-.3;z+=.62)for(let x=r.x0+.5;x<r.x1-.3;x+=.62){const X=x+hash(x,z)*.6-.3,Z=z+hash(z,x)*.6-.3;inst.ble.add(X,hAt(X,Z)-.04,Z,hash(x,z*3)*TAU,1,1,1,0,.85+.3*hash(z,x*2))}}
    else if(o.k==='potager'){const r=rectOf(o);for(let x=r.x0+1.8;x<r.x1-1;x+=3.2)for(let z=r.z0+1.8;z<r.z1-1;z+=3.2)inst.chene3.add(x,hAt(x,z)-.1,z,x+z,1.05,1.05,1.05,0,.46)}

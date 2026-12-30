@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Châtellenie</title>
-<meta name="claude:search" content="Jeu de construction de château médiéval en 3D isométrique, en français. Sur un relief de collines et de falaises, on relie des tours par des courtines, on creuse des fossés, on bâtit un donjon, des pièces meublées et un domaine où travaillent des serfs. On compose son blason et on se promène à pied. City builder, castle builder, base pour un tower defense.">
+<meta name="claude:search" content="Jeu de construction de château médiéval en 3D isométrique, en français. Sur sept cartes au relief modifiable, collines, vallée, île ou côte, on relie des tours par des courtines, on creuse des fossés, on bâtit un donjon, des pièces meublées et un domaine où travaillent des serfs. On compose son blason et on se promène à pied. City builder, castle builder, base pour un tower defense.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Grenze:wght@400;500;600&display=swap">
 <style>
@@ -109,6 +109,11 @@ svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-wi
 .dlg button.main{background:var(--or);color:#33090f}
 .dlg label{display:flex;gap:10px;align-items:center;justify-content:center;min-height:44px;font-size:17px}
 .dlg input{width:22px;height:22px;accent-color:var(--or)}
+#cartes{background:#2b0912b8;align-items:center;justify-content:center}
+#cartes>div{background:var(--g);border-radius:12px;padding:18px 20px;width:100%;max-width:760px;max-height:100%;overflow:auto}#cartes p{margin:0 0 12px;font-size:17px}#cartes .acts{margin-top:14px}
+#carteL{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px}
+.dlg #carteL button{min-height:0;padding:7px 7px 10px;border-radius:8px;background:var(--gd);display:flex;flex-direction:column;gap:3px;text-align:left;line-height:1.15}.dlg #carteL button:hover{background:var(--gl)}
+#carteL canvas{width:100%;aspect-ratio:1.25;object-fit:cover;border-radius:5px}#carteL b{font-size:18px}#carteL small{font-size:15px;font-weight:400}
 #menu,#ask{background:#2b0912b8;align-items:center;justify-content:center;overflow:auto}
 #menu>div,#ask>div{background:var(--g);border-radius:12px;padding:20px;width:100%;max-width:440px;max-height:100%;overflow:auto}
 #panne{z-index:50;align-items:center;justify-content:center;background:#3a0a18e6}#panne>div{max-width:460px;text-align:center}#panne p{font-size:18px;margin:6px 0 16px}
@@ -134,10 +139,12 @@ svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-wi
 <div id="arms" class="dlg" hidden><div><h2>Armoiries</h2><div class="top"><canvas id="armC" width="200" height="240"></canvas><div><input id="armN" type="text" maxlength="40" aria-label="Nom de la maison"><p id="armT"></p><p id="armW" hidden>Armes à enquerre : métal sur métal, ou émail sur émail. L'usage le déconseille, mais vous êtes seigneur chez vous.</p><button id="armR">Au hasard</button></div></div>
 <h3>Champ</h3><div class="sw" id="armA"></div><h3>Partition ou pièce</h3><div class="ic" id="armP"></div><h3>Seconde couleur</h3><div class="sw" id="armB"></div><h3>Figure</h3><div class="ic" id="armF"></div><div class="sw" id="armCC"></div><button id="armQ">Une figure</button>
 <div class="acts"><button class="main" id="armOk">Hisser la bannière</button></div></div></div>
+<div id="cartes" class="dlg" role="dialog" aria-labelledby="carteT" hidden><div><h2 id="carteT">Choisir un terrain</h2><p>Le relief reste modifiable en jeu, dans l'onglet Terrain.</p><div id="carteL"></div><div class="acts"><button id="carteX">Retour</button></div></div></div>
 <div id="ask" class="dlg" hidden><div><h2>Tout recommencer ?</h2><p>Le château et le domaine actuels seront effacés. Vous pourrez encore annuler juste après.</p><div class="acts"><button id="aBlank">Terrain vierge</button><button id="aDemo">Château d'exemple</button><button class="main" id="aNo">Garder mon domaine</button></div></div></div>
 
 <script src="js/moteur.js"></script>
 <script src="js/blason.js"></script>
+<script src="js/relief.js"></script>
 <script src="js/monde.js"></script>
 <script src="js/passages.js"></script>
 <script src="js/jeu.js"></script>
