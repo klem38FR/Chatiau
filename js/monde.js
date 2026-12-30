@@ -16,7 +16,7 @@ const MOAT=1,ROAD=2,CLEAR=4;
 let S,D={};
 const ARMS0={part:'plain',a:'azur',b:'or',ch:'lys',cc:'or',n:3,nom:'Maison de Hautecombe'};
 let carteChoisie='butte';
-const fresh=(free=false)=>({v:2,free,map:carteChoisie,rel:'',res:{o:900,b:1600,p:3000,f:300},pop:4,time:.40,nid:1,towers:[],walls:[],blocks:[],portes:[],dom:[],cells:startCells(carteChoisie),noon:false,arms:{...ARMS0}});
+const fresh=(free=false)=>({v:2,free,map:carteChoisie,rel:'',res:{o:900,b:1600,p:3000,f:300},pop:4,time:.40,nid:1,towers:[],walls:[],blocks:[],portes:[],ponts:[],dom:[],cells:startCells(carteChoisie),noon:false,arms:{...ARMS0}});
 const tw=id=>S.towers.find(t=>t.id===id);
 
 /* ---------- Plan : occupation, enceinte, niveaux ---------- */
@@ -81,7 +81,7 @@ function deriveBlocks(){lierPieces();
   for(const b of S.blocks){b.r=rectOf(b);b.lv=b.floors.map(()=>({h:[[],[],[],[]],sh:[[],[],[],[]],rg:{}}));const r=b.r;b.cx=(r.x0+r.x1)/2;b.cz=(r.z0+r.z1)/2;b.R1=min(r.x1-r.x0,r.z1-r.z0)/2-.25;b.R0=b.R1-2}
   derivePassages();portesCour();
   for(const b of S.blocks){const r=b.r,n=b.floors.length,ds=b.door??2;
-    if(b.round){b.da=[-PI/2,0,PI/2,PI][ds];const k0=round(b.da/TAU*KN),md=k=>((k%KN)+KN)%KN;b.lv.forEach((L,l)=>{if(!l){L.rg[md(k0)]=[[0,2.4]];L.rg[md(k0-1)]=[[0,2.4]]}for(let j=2;j<KN;j+=l?4:8){const k=md(k0+j+(l%2)*2);if(!l&&(j<4||j>KN-5))continue;if(!L.rg[k])L.rg[k]=[[1.2,b.floors[l]==='prison'||!l?2.3:2.7]]}});b.sa=b.da+PI*.72;b.sx=b.cx+cos(b.sa)*(b.R0-1.25);b.sz=b.cz+sin(b.sa)*(b.R0-1.25);b.sth=b.sa+PI}
+    if(b.round){b.da=[-PI/2,0,PI/2,PI][ds];const k0=round(b.da/TAU*KN),md=k=>((k%KN)+KN)%KN;b.lv.forEach((L,l)=>{for(const q of b.pr||[])if(q.l===l)for(const j of[0,-1])L.rg[md(round(q.a/TAU*KN)+j)]=[[0,2.4]];if(!l){L.rg[md(k0)]=[[0,2.4]];L.rg[md(k0-1)]=[[0,2.4]]}for(let j=2;j<KN;j+=l?4:8){const k=md(k0+j+(l%2)*2);if(!l&&(j<4||j>KN-5))continue;if(!L.rg[k])L.rg[k]=[[1.2,b.floors[l]==='prison'||!l?2.3:2.7]]}});b.sa=b.da+PI*.72;b.sx=b.cx+cos(b.sa)*(b.R0-1.25);b.sz=b.cz+sin(b.sa)*(b.R0-1.25);b.sth=b.sa+PI}
     else{for(const e of b.exts)b.lv[0].h[e.s].push([e.p-.75,e.p+.75,0,2.5,1]);
       // vis dans l'angle le moins gêné par les portes : 0 NO, 1 NE, 2 SE, 3 SO
       const t=thick(b);let bc=0,bv=1e9;for(let c=0;c<4;c++){const sd=[[0,3],[0,1],[2,1],[2,3]][c],x=c===0||c===3?r.x0:r.x1,z=c<2?r.z0:r.z1;let v=0;for(const L of b.lv)for(const s of sd)for(const h of L.h[s])if(h[4]&&!b.vis){const e=s%2?z:x,m=(h[0]+h[1])/2;if(h[4]===2?h[0]<e+2.6&&h[1]>e-2.6:abs(m-e)<t+3.2)v+=3}v+=b.exts.some(e=>sd.includes(e.s))?.4:0;if(v<bv){bv=v;bc=c}}if(b.vis)bc=b.sc;
@@ -96,7 +96,7 @@ const groundAt=(x,z)=>{const h=hAt(x,z),d=deckAt(x,z);return d==null?h:max(h,d)}
 const inTower=(t,x,z,r)=>t.sq?max(abs(x-t.x),abs(z-t.z))<r-.12:hypot(x-t.x,z-t.z)<r;
 function floorAt(x,z,y){let best=-99,ter=false;const lim=y+.65,f=(h,g)=>{if(h<=lim&&h>best){best=h;ter=!!g}};f(groundAt(x,z),1);
   for(const s of D.segs){const[a,o]=along(s,x,z);if(a>2.6&&a<s.l-2.6&&abs(o)<1.12)f(wallTop(s,a))}
-  for(const k of D.links||[]){const h=linkAt(k,x,z);if(h!=null)f(h)}
+  for(const k of D.links||[]){const h=linkAt(k,x,z);if(h!=null)f(h)}for(const P of D.ponts||[]){const h=pontSol(P,x,z);if(h!=null)f(h)}
   for(const t of S.towers){if(!inTower(t,x,z,TR+.15))continue;const r=hypot(x-t.x,z-t.z);if(t.lv<2){f(t.deck);continue}if(r<TI){f(t.y+.12);const h=helix(x,z,t.x,t.z,TI-.02,t.dr+.55,1,t.pit);if(h!=null)for(let k=0;h+k*t.pit<=t.deck-t.y-.1;k++)f(t.y+.12+h+k*t.pit+.1)}else f(t.deck)}
   for(const b of S.blocks){const r=b.r;if(x<r.x0||x>r.x1||z<r.z0||z>r.z1)continue;if(b.round&&hypot(x-b.cx,z-b.cz)>b.R1)continue;const n=b.floors.length,sr=hypot(x-b.sx,z-b.sz),st=b.tops>0&&sr<VR;for(let l=0;l<=n;l++){if(l===n&&!b.keep)break;if(!(st&&l>0&&l<=b.tops))f(yOf(b,l)+(l===n?.1:0))}
     if(st){const h=helix(x,z,b.sx,b.sz,VR,b.sth,1,FLOOR);for(let k=0;k<b.tops;k++)f(yOf(b,k)+h+.08)}}
@@ -105,7 +105,7 @@ function solid(x,z,y){if(abs(x)>HALF-1.5||abs(z)>HALF-1.5)return true;const cx=c
   for(const t of S.towers){if(y>t.deck-.95)continue;if(!inTower(t,x,z,TR+.32))continue;if(t.lv<2){if(y<t.deck-1)return true;continue}const r=hypot(x-t.x,z-t.z);if(r<TI-.28)continue;const a=atan2(z-t.z,x-t.x);if(y<t.y+.9&&abs(angd(a,t.dr))*r<.42)continue;return true}
   for(const s of D.segs){const[a,o]=along(s,x,z);if(a<2.7||a>s.l-2.7)continue;const top=topLine(s,a);if(y>top-1)continue;if(abs(o)<1.45&&!(s.g!=null&&s.w.open!==false&&abs(a-s.g)<1.3&&y<s.gy+2))return true;if(s.g!=null&&y<top&&min(hypot(a-s.g-GO,o-s.out*1.3),hypot(a-s.g+GO,o-s.out*1.3))<GR+.3)return true}
   for(const b of S.blocks){const r=b.r,m=.27;if(x<r.x0-m||x>r.x1+m||z<r.z0-m||z>r.z1+m)continue;const l=floor((y-b.y-BASE+.7)/FLOOR);if(l<0||l>=b.floors.length)continue;
-    if(b.round){const q=hypot(x-b.cx,z-b.cz);if(q>b.R1+m||q<b.R0-m)continue;const a=atan2(z-b.cz,x-b.cx);if(!l&&abs(angd(a,b.da))*q<.95)continue;return true}
+    if(b.round){const q=hypot(x-b.cx,z-b.cz);if(q>b.R1+m||q<b.R0-m)continue;const a=atan2(z-b.cz,x-b.cx);if(!l&&abs(angd(a,b.da))*q<.95||(b.pr||[]).some(k=>k.l===l&&abs(angd(a,k.a))*q<.95))continue;return true}
     const t=thick(b)+m,hit=[z<r.z0+t,x>r.x1-t,z>r.z1-t,x<r.x0+t];for(let s=0;s<4;s++)if(hit[s]){const p=s%2?z:x;if(!b.lv[l].h[s].some(h=>h[4]&&p>h[0]+.2&&p<h[1]-.2))return true}}
   for(const o of S.dom)if(!DOM[o.k].zone&&y<o.y+3){const r=rectOf(o);if(x>r.x0+.5&&x<r.x1-.5&&z>r.z0+.5&&z<r.z1-.6)return true}return false}
 function route(sx,sz,gx,gz,cost){const s=idx(sx,sz),g=idx(gx,gz),G=new Float32Array(N*N).fill(1e9),F=new Int32Array(N*N).fill(-1),done=new Uint8Array(N*N),H=[];const push=(i,f)=>{H.push([f,i]);let k=H.length-1;while(k){const p=(k-1)>>1;if(H[p][0]<=H[k][0])break;[H[p],H[k]]=[H[k],H[p]];k=p}},pop=()=>{const t=H[0],e=H.pop();if(H.length){H[0]=e;let k=0;for(;;){let a=k*2+1;if(a>=H.length)break;if(a+1<H.length&&H[a+1][0]<H[a][0])a++;if(H[a][0]>=H[k][0])break;[H[a],H[k]]=[H[k],H[a]];k=a}}return t[1]};
@@ -114,7 +114,7 @@ function route(sx,sz,gx,gz,cost){const s=idx(sx,sz),g=idx(gx,gz),G=new Float32Ar
 
 /* ---------- Maillages ---------- */
 const C={wood:[110,78,50],iron:[72,74,80],red:[142,32,44],or:[206,160,66],linen:[216,204,176],hay:[194,163,92],fire:[255,150,56],dark:[52,46,42]};
-const mesh={terrain:new Mesh,water:new Mesh,castle:new Mesh,blocks:new Mesh,dom:new Mesh,over:new Mesh,ghost:new Mesh};let inst={};
+const mesh={terrain:new Mesh,water:new Mesh,castle:new Mesh,blocks:new Mesh,dom:new Mesh,over:new Mesh,ghost:new Mesh,ponts:new Mesh};let inst={};
 const frac4=(x,z,t)=>{let n=0;for(const a of[-.99,.99])for(const b of[-.99,.99]){const X=cellOf(x+a),Z=cellOf(z+b);if(inMap(X,Z)&&t(idx(X,Z)))n++}return n/4};
 let farGeo=null,farEau=null,solG=null;const solC=new Uint8Array(V*V*3),solN=new Float32Array(V*V*3);
 // sommets du sol pour les carreaux de (i0,j0) à (i1,j1) exclus ; chaque carreau garde sa place dans le tampon
@@ -138,7 +138,7 @@ function mkWater(){const g=new Geo(30000),q=(x,z,s,y,H)=>{const c=[[x,z],[x,z+s]
   for(let z=0;z<N;z++)for(let x=0;x<N;x++)if(RIVE[idx(x,z)]||riverD(mid(x),mid(z))<=12)q(x*2-HALF,z*2-HALF,2,EAU,hAt);
   for(let z=0;z<N;z++)for(let x=0;x<N;x++){let y=-99,b=9e9;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)if(inMap(x+i,z+j)){const k=idx(x+i,z+j);if(S.cells[k]&MOAT){y=max(y,D.mw[k])}}if(y<-90)continue;const X=x*2-HALF,Z=z*2-HALF;if(!(S.cells[idx(x,z)]&MOAT)&&HB[(z*2+1)*V+x*2+1]<y+.2)continue;for(const[a,c]of[[0,0],[1,0],[0,1],[1,1]])q(X+a,Z+c,1,y,hAt)}
   mesh.water.set(g)}
-const freeC=(x,z)=>{const a=cellOf(x),b=cellOf(z);if(!inMap(a,b))return true;const i=idx(a,b);return!(D.occ[i]&&D.occ[i]!==9)&&!(S.cells[i])&&!D.inside[i]};
+const freeC=(x,z)=>{const a=cellOf(x),b=cellOf(z);if(!inMap(a,b))return true;const i=idx(a,b);return!(D.occ[i]&&D.occ[i]!==9)&&!(S.cells[i])&&!D.inside[i]&&!D.pontC?.has(i)};
 function mkNature(){for(const k of['chene1','chene2','chene3','sapin1','sapin2','buisson','rocher1','rocher2','falaise1','falaise2','herbe','ble'])inst[k].data.length=0;
   const pousse0=t=>!relId||max(abs(t.x),abs(t.z))>=HALF-1||!touche(t.x,t.z)||slopeAt(t.x,t.z)<.95&&hAt(t.x,t.z)>-.3;
   for(const t of TREES)if(freeC(t.x,t.z)&&pousse0(t)&&!seuil(t.x,t.z,2.4))inst[t.m].add(t.x,hAt(t.x,t.z)-.15,t.z,t.r,t.c,t.c,t.c,0,t.s);
@@ -178,7 +178,7 @@ function drawTower(g,t,deck,dirs=[],lamps=true){const y0=t.y,sk=a=>dirs.some(d=>
   const py=deck+(t.lv===3?(t.sq?7.8:9):0),ph=t.lv===3?2.4:4.6;const px=x+(t.lv===3?0:cos(da+2.6)*2.5),pz=z+(t.lv===3?0:sin(da+2.6)*2.5);g.beam([px,py,pz],[px,py+ph,pz],.09);if(lamps){FLAGS.push([px,py+ph-1.35,pz,1]);LAMPS.push([x+cos(da)*2.4,deck+1.6,z+sin(da)*2.4,9,1]);LAMPS.push([x+cos(da)*.8,y0+2.6,z+sin(da)*.8,5,0])}}
 function drawWall(g,s,lamps=true){const w=s.w,lv=w.lv,yaw=atan2(-s.dz,s.dx),o=s.out,R=TR-.25,T=u=>wallTop(s,u),B=u=>topLine(s,u),P=(u,v=0)=>onSeg(s,u,v),gd=u=>min(hAt(...P(u,-2)),hAt(...P(u,2)),hAt(...P(u)))-1.2;g.at(s.x,0,s.z,yaw);const W=1.12,m=M.ashlar;
   const spans=s.g!=null&&lv>1?[[R,s.g-1.6],[s.g+1.6,s.l-R]]:[[R,s.l-R]];
-  if(lv===1){for(let u=R-.6;u<s.l-R+.6;u+=.4){if(s.g!=null&&abs(u-s.g)<1.55)continue;const b=gd(u),t=B(u)+1.5+.22*hash(u,s.x),q=o*(.85+.06*hash(u,2)),r=.19+.03*hash(u,5);const n=6;for(let k=0;k<n;k++){const a=k/n*TAU,c=(k+1)/n*TAU,p=(t0,y,rr)=>[u+cos(t0)*rr,y,q+sin(t0)*rr];g.quad(p(a,b,r),p(a,t-.4,r),p(c,t-.4,r),p(c,b,r),NT,M.beam);g.tri(p(a,t-.4,r),[u,t,q],p(c,t-.4,r),[150,140,120],M.beam)}}
+  if(lv===1){for(let u=R-.6;u<s.l-R+.6;u+=.4){if(s.g!=null&&abs(u-s.g)<1.55||troue(s,u-.1,u+.1))continue;const b=gd(u),t=B(u)+1.5+.22*hash(u,s.x),q=o*(.85+.06*hash(u,2)),r=.19+.03*hash(u,5);const n=6;for(let k=0;k<n;k++){const a=k/n*TAU,c=(k+1)/n*TAU,p=(t0,y,rr)=>[u+cos(t0)*rr,y,q+sin(t0)*rr];g.quad(p(a,b,r),p(a,t-.4,r),p(c,t-.4,r),p(c,b,r),NT,M.beam);g.tri(p(a,t-.4,r),[u,t,q],p(c,t-.4,r),[150,140,120],M.beam)}}
     const n=ceil((s.l-2*R)/2.4);for(let k=0;k<n;k++){const u0=lerp(R-.4,s.l-R+.4,k/n),u1=lerp(R-.4,s.l-R+.4,(k+1)/n);g.ramp(u0,u1,min(o*.62,-o*1.05),max(o*.62,-o*1.05),T(u0)-.12,T(u1)-.12,T(u0),T(u1),NT,M.woodH,true);if(!(s.g!=null&&abs(u0-s.g)<1.9)){g.beam([u0,gd(u0),-o*.9],[u0,T(u0),-o*.9],.22);g.beam([u0,T(u0)-1.4,-o*.9],[u0,T(u0)-.15,o*.5],.14)}g.beam([u0,T(u0)-.2,-o*.95],[u1,T(u1)-.2,-o*.95],.16)}
     if(s.g!=null){for(const k of[-1,1])g.beam([s.g+k*1.75,s.gy-1,o*.8],[s.g+k*1.75,B(s.g)+1.6,o*.8],.36);g.beam([s.g-1.9,s.gy+3.1,o*.8],[s.g+1.9,s.gy+3.1,o*.8],.3);for(const k of[-1,1]){if(w.open===false)g.box(k<0?s.g-1.55:s.g+.02,s.gy+.05,o*.8-.06,k<0?s.g-.02:s.g+1.55,s.gy+3,o*.8+.06,NT,M.wood);else g.box(s.g+k*1.55-.06,s.gy+.05,min(-o*.8,-o*2.3),s.g+k*1.55+.06,s.gy+3,max(-o*.8,-o*2.3),NT,M.wood)}}return}
   for(const[a,b]of spans){const n=max(1,ceil((b-a)/2.5));for(let k=0;k<n;k++){const u0=lerp(a,b,k/n),u1=lerp(a,b,(k+1)/n);g.ramp(u0,u1,-W,W,gd(u0),gd(u1),B(u0),B(u1),NT,m);
@@ -190,9 +190,9 @@ function drawWall(g,s,lamps=true){const w=s.w,lv=w.lv,yaw=atan2(-s.dz,s.dx),o=s.
   // parapet
   const mach=lv===3,of=mach?.55:0,z0=o>0?W-.42+of:-W-of,z1=o>0?W+of:-W+.42-of,n=max(1,round((s.l-2*R-.8)/2.05)),st=(s.l-2*R-.8)/n;
   for(let k=0;k<n;k++){const u=R+.4+(k+.5)*st;if(s.g!=null&&abs(abs(u-s.g)-GO)<GR*.92)continue;const a=u-st/2,b=u+st/2,ya=T(a),yb=T(b),y=T(u),lo=min(B(a),B(b));if(mach){for(const q of[-.25,.25])for(let j=0;j<3;j++){const v0=W-.08,v1=W+.18+j*.19;g.box(u+q*st-.15,lo-1.02+j*.3,o>0?v0:-v1,u+q*st+.15,lo-.71+j*.3,o>0?v1:-v0,NT,m,true)}g.ramp(a,b,o>0?W-.1:-W-of-.03,o>0?W+of+.03:-W+.1,B(a)-.14,B(b)-.14,B(a)+.06,B(b)+.06,NT,m,true)}
-    g.ramp(a,b,z0,z1,B(a)-.05,B(b)-.05,ya+.82,yb+.82,NT,m);if(w.hourd)continue;g.ramp(u-st*.31,u+st*.31,z0,z1,y+.7,y+.7,y+1.8,y+1.8,NT,m);g.box(u-st*.34,y+1.8,z0-.05,u+st*.34,y+1.91,z1+.05,[118,116,112],m,true);if(k%2)for(const q of[z0-.012,z1])g.box(u-.05,y+.75,q,u+.05,y+1.5,q+.012,C.dark)}
+    for(const[c,d]of restes(s,a,b))g.ramp(c,d,z0,z1,B(c)-.05,B(d)-.05,T(c)+.82,T(d)+.82,NT,m);if(w.hourd||troue(s,u-st*.31,u+st*.31))continue;g.ramp(u-st*.31,u+st*.31,z0,z1,y+.7,y+.7,y+1.8,y+1.8,NT,m);g.box(u-st*.34,y+1.8,z0-.05,u+st*.34,y+1.91,z1+.05,[118,116,112],m,true);if(k%2)for(const q of[z0-.012,z1])g.box(u-.05,y+.75,q,u+.05,y+1.5,q+.012,C.dark)}
   if(w.hourd){// galerie de bois en encorbellement
-    const e=1.35,zi=o*(W-.1),zo=o*(W+of+e);for(let k=0;k<n;k++){const u=R+.4+(k+.5)*st;if(s.g!=null&&abs(abs(u-s.g)-GO)<GR)continue;const a=u-st/2,b=u+st/2,ya=T(a),yb=T(b),Z=(p,q)=>[min(p,q),max(p,q)],fl=Z(o*(W+of+.02),zo),wl=Z(zo-o*.08,zo);g.ramp(a,b,...fl,ya-.02,yb-.02,ya+.08,yb+.08,NT,M.woodH,true);g.ramp(a,b,...wl,ya-.1,yb-.1,ya+1.05,yb+1.05,NT,M.wood);g.ramp(a,b,...wl,ya+1.35,yb+1.35,ya+2.1,yb+2.1,NT,M.wood);g.beam([a,ya-1.1,o*(W-.05)],[a,ya,zo],.16);g.beam([a,ya-.1,zi],[a,ya-.1,zo+o*.15],.2);g.beam([a,ya,zo-o*.1],[a,ya+2.2,zo-o*.1],.16);if(!(s.lk||[]).some(k=>abs(k.a-a)<1))g.beam([a,ya,-o*.55],[a,ya+3,-o*.55],.16);const rz=[[a,ya+2.05,zo+o*.35],[b,yb+2.05,zo+o*.35],[b,yb+3.05,-o*.9],[a,ya+3.05,-o*.9]];if(o<0)rz.reverse();g.quad(...rz,NT,M.slate);const u2=rz.slice().reverse().map(p=>[p[0],p[1]-.08,p[2]]);g.quad(...u2,[100,96,90],M.wood,.7)}}
+    const e=1.35,zi=o*(W-.1),zo=o*(W+of+e);for(let k=0;k<n;k++){const u=R+.4+(k+.5)*st;if(s.g!=null&&abs(abs(u-s.g)-GO)<GR||troue(s,u-st/2,u+st/2))continue;const a=u-st/2,b=u+st/2,ya=T(a),yb=T(b),Z=(p,q)=>[min(p,q),max(p,q)],fl=Z(o*(W+of+.02),zo),wl=Z(zo-o*.08,zo);g.ramp(a,b,...fl,ya-.02,yb-.02,ya+.08,yb+.08,NT,M.woodH,true);g.ramp(a,b,...wl,ya-.1,yb-.1,ya+1.05,yb+1.05,NT,M.wood);g.ramp(a,b,...wl,ya+1.35,yb+1.35,ya+2.1,yb+2.1,NT,M.wood);g.beam([a,ya-1.1,o*(W-.05)],[a,ya,zo],.16);g.beam([a,ya-.1,zi],[a,ya-.1,zo+o*.15],.2);g.beam([a,ya,zo-o*.1],[a,ya+2.2,zo-o*.1],.16);if(!(s.lk||[]).some(k=>abs(k.a-a)<1))g.beam([a,ya,-o*.55],[a,ya+3,-o*.55],.16);const rz=[[a,ya+2.05,zo+o*.35],[b,yb+2.05,zo+o*.35],[b,yb+3.05,-o*.9],[a,ya+3.05,-o*.9]];if(o<0)rz.reverse();g.quad(...rz,NT,M.slate);const u2=rz.slice().reverse().map(p=>[p[0],p[1]-.08,p[2]]);g.quad(...u2,[100,96,90],M.wood,.7)}}
   if(s.g!=null)drawGate(g,s,lamps)}
 // Châtelet : passage voûté en arc brisé entre deux tours, herse, vantaux et écu
 const archY=x=>{const a=1.6,r=2.15,c=r-a,X=abs(x);return 1.95+sqrt(max(0,r*r-(X+c)*(X+c)))};
@@ -208,8 +208,8 @@ function drawGate(g,s,lamps){const o=s.out,W=1.12,y=s.gy,m=M.ashlar,w=s.w,B=topL
   for(const k of[-1,1]){const p=onSeg(s,s.g+k*1.95,o*1.25);g.kit('torche',s.g+k*1.95,1.9,o*(W+.02),o>0?0:PI);if(lamps)LAMPS.push([p[0],y+2.6,p[1],9,1])}g.at(0,0,0)}
 function mkCastle(){const g=new Geo(200000);
   for(const s of D.segs)drawWall(g,s);
-  for(const t of S.towers){const dirs=D.segs.filter(s=>s.A===t||s.B===t).map(s=>s.A===t?atan2(s.dz,s.dx):atan2(-s.dz,-s.dx));drawTower(g,t,t.deck,dirs);const a=atan2(t.z-D.cz,t.x-D.cx);POSTS.push([t.x+cos(a)*2.35,t.deck,t.z+sin(a)*2.35,a])}
-  for(const s of D.segs)if(s.l>16&&s.g==null){const p=onSeg(s,s.l/2);POSTS.push([p[0],wallTop(s,s.l/2),p[1],atan2(s.dx*s.out,-s.dz*s.out)])}else if(s.g!=null)for(const k of[-2,2]){const p=onSeg(s,s.g+k,s.out*2.9);if(deckAt(...p)==null)POSTS.push([p[0],hAt(...p),p[1],atan2(s.dx*s.out,-s.dz*s.out)])}
+  for(const t of S.towers){const dirs=D.segs.filter(s=>s.A===t||s.B===t).map(s=>s.A===t?atan2(s.dz,s.dx):atan2(-s.dz,-s.dx));const dp=dirsPont(t);drawTower(g,t,t.deck,dirs.concat(dp));let a=atan2(t.z-D.cz,t.x-D.cx);if(dp.some(d=>abs(angd(a,d))<.5))a+=1;POSTS.push([t.x+cos(a)*2.35,t.deck,t.z+sin(a)*2.35,a])}
+  for(const s of D.segs)if(s.l>16&&s.g==null){let u=s.l/2;for(const q of s.po||[])if(abs(q.a-u)<2)u=q.a+(q.a>u?-2.4:2.4);const p=onSeg(s,u);POSTS.push([p[0],wallTop(s,u),p[1],atan2(s.dx*s.out,-s.dz*s.out)])}else if(s.g!=null)for(const k of[-2,2]){const p=onSeg(s,s.g+k,s.out*2.9);if(deckAt(...p)==null)POSTS.push([p[0],hAt(...p),p[1],atan2(s.dx*s.out,-s.dz*s.out)])}
   for(const b of D.bridges){const yaw=atan2(-b.dz,b.dx);g.at(b.x,0,b.z,yaw);const up=b.main&&b.s.w.open===false,L=b.b-b.a;if(up){const h=min(L,5);g.box(1.2,b.y0,-1.45,1.4,b.y0+h,1.45,NT,M.wood);for(const k of[-1.2,0,1.2])g.beam([1.45,b.y0,k],[1.45,b.y0+h,k],.14)}
     else{const n=ceil(L/2.5);for(let k=0;k<n;k++){const u0=lerp(b.a,b.b,k/n),u1=lerp(b.a,b.b,(k+1)/n),h=u=>lerp(b.y0,b.y1,(u-b.a)/L);g.ramp(u0,u1,-1.5,1.5,h(u0)-.16,h(u1)-.16,h(u0),h(u1),NT,M.woodH,true);for(const q of[-1.35,1.35]){g.beam([u0,h(u0)-.28,q],[u1,h(u1)-.28,q],.24);if(k)g.beam([u0,h(u0)-4.5,q],[u0,h(u0)-.2,q],.26);if(k>1){g.beam([u0,h(u0),q*1.06],[u0,h(u0)+1,q*1.06],.12);g.beam([u0,h(u0)+.95,q*1.06],[u1,h(u1)+.95,q*1.06],.1)}}}
       if(b.main)for(const k of[-1.42,1.42])g.beam([1.3,b.y0+5,k],[min(b.b-.6,6),b.y0+.15,k],.05,C.iron,M.metal)}}
@@ -266,7 +266,7 @@ function drawDom(g,o,lamps=true){const d=DOM[o.k],r=rectOf(o),cx=(r.x0+r.x1)/2,c
   if(o.k==='moulin'){const p=L(0,6.9,2.95);if(lamps)SAILS.push([p[0],p[1],p[2],a]);else g.kit('ailes',p[0],p[1],p[2],a)}
   if(lamps){const w=(o.r%2?r.z1-r.z0:r.x1-r.x0)/2,q=(o.r%2?r.x1-r.x0:r.z1-r.z0)/2;if(o.k!=='puits'&&o.k!=='carriere')LAMPS.push([...L(0,2.3,q+.2),7,1]);const sm={chaumiere:[-1.45,5.6,-.95],ferme:[3.9,5.5,-1.8],forge:[1.3,5.9,.2],taverne:[2.7,9.2,-1.7]}[o.k];if(sm)SMOKE.push(L(...sm))}}
 function mkDom(){const g=new Geo(200000);S.dom.forEach(o=>drawDom(g,o));mesh.dom.set(g)}
-function rebuildCastle(all){resetFx();mkCastle();mkBlocks(all);mkDom()}
+function rebuildCastle(all){resetFx();mkCastle();mkBlocks(all);mkDom();mkPonts()}
 function initInst(){for(const n of['chene1','chene2','chene3','sapin1','sapin2','buisson','rocher1','rocher2','falaise1','falaise2','herbe','ble','serf','garde','mouton','ailes'])inst[n]=kitMesh(n);inst.herbe.noShadow=true;let g=new Geo;
   for(let k=0;k<8;k++){const a=k*.24,b=a+.24,u=k/8*255,v=(k+1)/8*255,p=[[a,0,0],[b,0,0],[b,1.25,0],[a,1.25,0]],c=[[u,255,0],[v,255,0],[v,0,0],[u,0,0]];for(const i of[0,1,2,0,2,3])g.lv(p[i],[0,0,1],c[i],M.flag,1);for(const i of[0,2,1,0,3,2])g.lv(p[i],[0,0,-1],c[i],M.flag,1)}inst.flag=new Mesh().set(g).inst();
   g=new Geo;const n=9;for(let j=0;j<6;j++)for(let i=0;i<n;i++){const P=(a,b)=>{const t=b/6*PI,p=a/n*TAU;return[sin(t)*cos(p)*.45,-cos(t)*.45,sin(t)*sin(p)*.45]},q=[P(i,j),P(i,j+1),P(i+1,j+1),P(i+1,j)];for(const k of[0,1,2,0,2,3]){const v=q[k];g.lv(v,v.map(x=>x/.45),[205,205,205],M.smoke,1)}}inst.puff=new Mesh().set(g).inst();inst.puff.noShadow=true}

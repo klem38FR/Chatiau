@@ -19,6 +19,7 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 - `js/monde.js` : plan du château, collisions, chemins, maillages
 - `js/passages.js` : cages d'escalier, couloirs, galeries sur arcades, accès au chemin de ronde, empilement
 - `js/pieces.js` : pièces libres (fusion de rectangles, portes choisies, usage par niveau, toits des ailes)
+- `js/ponts.js` : ponts relevables en bois entre deux façades (appuis, pose, manœuvre, dessin)
 - `js/mobilier.js` : ameublement selon l'usage, sans meuble devant les portes
 - `js/blason.js` : héraldique, dessin de l'écu et blasonnement
 - `js/heros.js` : le joueur à pied, corps visible, équipement (protection, vitesse, vision), frappe, parade et tir à l'arc
@@ -48,6 +49,14 @@ Une pièce de 128 m² compte comme deux pièces ordinaires pour les bonus, 192 m
 - La cage d'escalier (4 x 4 m) dessert les pièces et couloirs accolés, qui n'ont plus besoin de leur propre escalier
 - Le couloir et la galerie sur arcades se tracent d'un bâtiment ou d'une muraille à l'autre
 - Une porte s'ouvre d'elle-même sur le chemin de ronde quand un étage arrive à sa hauteur (souvent 3 niveaux pour une courtine)
+
+## Relier deux façades par un pont relevable
+
+- Onglet Enceinte, Pont relevable : faire glisser d'une façade à celle d'en face (ou toucher l'une puis l'autre). Une façade est
+  le haut d'une muraille ou d'une tour, ou un étage de bâtiment, où une porte s'ouvre d'elle-même
+- De 3 à 16 m, en une volée, ou deux au-delà de 7,5 m. Les limites sont en tête de `js/ponts.js`
+- Relever ou baisser : depuis la fiche du pont, ou à pied avec E à l'une de ses extrémités. Relevé, il coupe le passage
+- Un pont qui perd un appui ou dont le passage est bâti est retiré, la moitié du bois est rendue
 
 ## Cartes et relief
 
