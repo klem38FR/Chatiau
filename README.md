@@ -19,6 +19,7 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 - `js/monde.js` : plan du château, collisions, chemins, maillages
 - `js/passages.js` : cages d'escalier, couloirs, galeries sur arcades, accès au chemin de ronde, empilement
 - `js/pieces.js` : pièces libres (fusion de rectangles, portes choisies, usage par niveau, toits des ailes)
+- `js/escaliers.js` : escaliers posés par le joueur (droit ou en colimaçon), trémies, rampes, niveaux desservis, division d'une pièce
 - `js/ponts.js` : ponts relevables en bois entre deux façades (appuis, pose, manœuvre, dessin)
 - `js/mobilier.js` : ameublement selon l'usage, sans meuble devant les portes
 - `js/blason.js` : héraldique, dessin de l'écu et blasonnement
@@ -43,10 +44,21 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 
 Une pièce de 128 m² compte comme deux pièces ordinaires pour les bonus, 192 m² comme trois, etc.
 
+## Escaliers et cloisons
+
+- Aucun bâtiment ne reçoit d'escalier tout seul, donjon compris : c'est le joueur qui le pose. Les tours d'enceinte gardent leur vis
+- Escalier droit (bois, côté de 6 m au moins) ou Colimaçon (pierre, seul possible dans un donjon rond) : toucher l'intérieur d'un
+  bâtiment à étages. Il se cale contre le mur, à l'écart des portes, et dessert tous les niveaux. Le toucher le retire, toucher
+  ailleurs le déplace. Un escalier par aile. R inverse le sens de montée
+- Diviser : toucher l'intérieur d'une pièce, ou tracer la cloison d'un mur à l'autre. Elle coupe tous les niveaux, chaque côté garde
+  4 m de large au moins et son usage, une porte s'ouvre entre les deux. Fusionner fait l'inverse
+- La fiche d'un bâtiment signale l'étage que rien ne dessert
+- Enregistrement : `S.esc`. Un escalier qui ne tient plus après un agrandissement ou une fusion se décale, sinon il est retiré
+
 ## Densifier un petit château
 
 - Avec l'outil Pièce, toucher une pièce existante lui ajoute un étage (4 niveaux au plus)
-- La cage d'escalier (4 x 4 m) dessert les pièces et couloirs accolés, qui n'ont plus besoin de leur propre escalier
+- La cage d'escalier (4 x 4 m) dessert les pièces et couloirs accolés, qui peuvent se passer d'escalier intérieur
 - Le couloir et la galerie sur arcades se tracent d'un bâtiment ou d'une muraille à l'autre
 - Une porte s'ouvre d'elle-même sur le chemin de ronde quand un étage arrive à sa hauteur (souvent 3 niveaux pour une courtine)
 
