@@ -6,10 +6,10 @@
 const PENTE_R=1/1.3,PENTE_MAX=1.1; // pente des marches du chemin de ronde : ordinaire, et la plus raide admise
 const carree=t=>t.lv<2||!!t.sq;
 // bord de la plate-forme, et face intérieure de son parapet, comptés depuis le centre
-const bordTour=t=>t.lv<2?2.7:t.sq?(t.lv===3?3.6:3.05):t.lv===3?3.65:3.27,parTour=t=>t.lv<2?2.57:t.sq?(t.lv===3?3.15:2.6):t.lv===3?3.22:2.8;
+const bordPlate=t=>t.lv<2?2.7:t.sq?(t.lv===3?3.6:3.05):t.lv===3?3.65:3.27,parTour=t=>t.lv<2?2.57:t.sq?(t.lv===3?3.15:2.6):t.lv===3?3.22:2.8;
 const distTour=(t,x,z)=>carree(t)?max(abs(x-t.x),abs(z-t.z)):hypot(x-t.x,z-t.z);
 // distance à laquelle le chemin de ronde parti dans la direction (dx,dz) quitte la plate-forme, angles compris
-function sortieTour(t,dx,dz){const h=bordTour(t);if(!carree(t))return h;let m=0;for(const o of[-.95,0,.95]){const e=(d,v)=>abs(d)<1e-6?99:(h-sign0(d)*v)/abs(d);m=max(m,min(e(dx,-dz*o),e(dz,dx*o)))}return m}
+function sortieTour(t,dx,dz){const h=bordPlate(t);if(!carree(t))return h;let m=0;for(const o of[-.95,0,.95]){const e=(d,v)=>abs(d)<1e-6?99:(h-sign0(d)*v)/abs(d);m=max(m,min(e(dx,-dz*o),e(dz,dx*o)))}return m}
 // départs des rampes et hauteur des tours : deux plates-formes voisines restent reliées par des marches praticables
 function raccorderTours(){for(const s of D.segs){s.ra=sortieTour(s.A,s.dx,s.dz);s.rb=sortieTour(s.B,-s.dx,-s.dz)}
   for(let k=0;k<S.towers.length+1;k++){let bouge=false;for(const s of D.segs){const e=PENTE_MAX*max(0,s.l-s.ra-s.rb),[h,b]=s.A.deck>s.B.deck?[s.A,s.B]:[s.B,s.A];if(h.deck-b.deck>e+.01){b.deck=h.deck-e;bouge=true}}if(!bouge)break}
@@ -20,7 +20,7 @@ const ouvertPont=(s,a)=>(s.po||[]).some(q=>q.o===s.out&&abs(q.a-a)<.95);
 // débouché d'une courtine ou d'un pont sur une plate-forme
 function debouche(t,x,z){for(const s of D.segs)if(s.A===t||s.B===t){const[a,o]=along(s,x,z),q=o*s.out;if((s.A===t?a:s.l-a)>0&&q>-1.02&&q<limPar(s))return true}for(const P of D.ponts||[])if(P.A.o===t||P.B.o===t){const[u,v]=pontLoc(P,x,z);if(abs(v)<.85&&u>-2.2&&u<P.L+2.2)return true}return false}
 function tourDure(t,x,z,y){const d=distTour(t,x,z);if(d>4.4)return false;
-  if(y>t.deck-.95){if(y>t.deck+1.3)return false;if(d>parTour(t)-.2&&d<bordTour(t)+.3&&!debouche(t,x,z))return true;
+  if(y>t.deck-.95){if(y>t.deck+1.3)return false;if(d>parTour(t)-.2&&d<bordPlate(t)+.3&&!debouche(t,x,z))return true;
     if(t.lv<2||t.lv===3&&t.sq){const p=t.lv<2?1.75:2.35;return max(abs(abs(x-t.x)-p),abs(abs(z-t.z)-p))<.28}
     return t.lv===3&&poteaux(t).some(a=>hypot(x-t.x-cos(a)*2.55,z-t.z-sin(a)*2.55)<.28)}
   if(t.lv<2)return d<2.5;const r=hypot(x-t.x,z-t.z);if(r<TI-.28){if(r<.34)return true;const h=helix(x,z,t.x,t.z,TI,t.dr+.55,1,t.pit)+t.y+.22;for(let k=0;k<5;k++){const m=h+k*t.pit;if(m<t.deck&&m>y+.66&&m<y+1.85)return true}return false} // sous la volée : pas la hauteur d'un homme
