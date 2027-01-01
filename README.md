@@ -22,6 +22,7 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 - `js/pieces.js` : pièces libres (fusion de rectangles, portes choisies, usage par niveau, toits des ailes)
 - `js/escaliers.js` : escaliers posés par le joueur (droit ou en colimaçon), trémies, rampes, niveaux desservis, division d'une pièce
 - `js/ponts.js` : ponts relevables en bois entre deux façades (appuis, pose, manœuvre, dessin)
+- `js/heurts.js` : raccord des remparts aux tours (marches du chemin de ronde) et collisions à pied
 - `js/mobilier.js` : ameublement selon l'usage, sans meuble devant les portes
 - `js/blason.js` : héraldique, dessin de l'écu et blasonnement
 - `js/heros.js` : le joueur à pied, corps visible, équipement (protection, vitesse, vision), frappe, parade et tir à l'arc
@@ -79,6 +80,14 @@ Une pièce de 128 m² compte comme deux pièces ordinaires pour les bonus, 192 m
   fermer une enceinte. En dessous, il redevient une colline
 - Le sol sous les constructions est protégé. Creuser sous le niveau de l'eau forme un étang
 - Seuls les écarts avec la carte sont enregistrés (`S.map`, `S.rel`). Les parties sans carte reprennent sur la butte, à l'identique
+
+## Collisions à pied
+
+- `solid` et `floorAt` (`js/monde.js`) décident où l'on passe. Les obstacles viennent des modèles dessinés : `masque` (`js/heurts.js`)
+  relève la silhouette d'un modèle à hauteur du corps, sans boîte à régler à la main
+- Une descente de plus de 0,65 m est refusée, comme à la montée : on peut toujours revenir sur ses pas
+- Le chemin de ronde monte vers chaque tour par des marches, depuis le bord réel de sa plate-forme (`raccorderTours`)
+- Un meuble qui couperait le passage entre les portes et l'escalier d'une pièce n'est pas posé (`planLibre`)
 
 ## Vérifier les shaders
 

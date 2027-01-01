@@ -37,7 +37,7 @@ function marches(b,x,z,f){if(!b.tops)return;let h;if(droit(b)){const[u,v]=locEsc
 function escBloc(b,x,z,y){if(!b.tops)return false;const haut=b.keep&&abs(y-yOf(b,b.floors.length))<.9;
   if(droit(b)){const{l}=b.es,[u,v]=locEsc(b.es,x,z),w=abs(v);if(u<0||u>l||w>EL+.12)return false;const rive=abs(w-EL)<.12;
     for(let k=0;k<b.tops;k++){const h=yOf(b,k)+FLOOR*u/l,Y=yOf(b,k+1);if(h-.3<y+1.75&&(w<EL&&h>y+.65||rive&&u>l*.17&&h+.95>y+.3))return true;if(abs(y-Y)<.7&&(rive&&u>l*TROU||w<EL&&abs(u-l*TROU)<.12))return true}return false}
-  const r=hypot(x-b.sx,z-b.sz);if(r<.12)return true;if(r<VR){const h=helix(x,z,b.sx,b.sz,VR,b.sth,1,FLOOR)+.08;for(let k=0;k<b.tops;k++){const q=yOf(b,k)+h;if(q>y+.65&&q-.24<y+1.75)return true}return false}
+  const r=hypot(x-b.sx,z-b.sz);if(r<.32)return true;if(r<VR){const h=helix(x,z,b.sx,b.sz,VR,b.sth,1,FLOOR)+.08;for(let k=0;k<b.tops;k++){const q=yOf(b,k)+h;if(q>y+.65&&q-.24<y+1.75)return true}return false}
   return haut&&r<VR+.4&&abs(angd(atan2(z-b.sz,x-b.sx),b.sth))>.5}
 // étages que rien ne dessert : on part du rez, du chemin de ronde et des ponts, puis on suit portes et escaliers
 function desservir(){const vu=new Map,q=[],va=(b,l)=>{if(!b||l>=b.floors.length)return;let s=vu.get(b);if(!s)vu.set(b,s=new Set);if(!s.has(l)){s.add(l);q.push([b,l])}};

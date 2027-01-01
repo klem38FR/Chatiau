@@ -14,13 +14,15 @@ function sortieTour(t,dx,dz){const h=bordPlate(t);if(!carree(t))return h;let m=0
 function raccorderTours(){for(const s of D.segs){s.ra=sortieTour(s.A,s.dx,s.dz);s.rb=sortieTour(s.B,-s.dx,-s.dz)}
   for(let k=0;k<S.towers.length+1;k++){let bouge=false;for(const s of D.segs){const e=PENTE_MAX*max(0,s.l-s.ra-s.rb),[h,b]=s.A.deck>s.B.deck?[s.A,s.B]:[s.B,s.A];if(h.deck-b.deck>e+.01){b.deck=h.deck-e;bouge=true}}if(!bouge)break}
   for(const s of D.segs)s.pt=max(PENTE_R,abs(s.A.deck-s.B.deck)/max(.1,s.l-s.ra-s.rb))}
+// un angle de bâtiment qui mordrait sur le chemin de ronde d'une muraille en biais
+const angleSurRonde=o=>{const r=rectOf(o);return D.segs.some(s=>[[r.x0,r.z0],[r.x1,r.z0],[r.x1,r.z1],[r.x0,r.z1]].some(p=>segDist(s,...p)<1.45))};
 // limite extérieure du marcheur, le long du parapet
 const limPar=s=>s.w.lv<2?.46:s.w.lv===3?1:.48;
 const ouvertPont=(s,a)=>(s.po||[]).some(q=>q.o===s.out&&abs(q.a-a)<.95);
 // débouché d'une courtine ou d'un pont sur une plate-forme
-function debouche(t,x,z){for(const s of D.segs)if(s.A===t||s.B===t){const[a,o]=along(s,x,z),q=o*s.out;if((s.A===t?a:s.l-a)>0&&q>-1.02&&q<limPar(s))return true}for(const P of D.ponts||[])if(P.A.o===t||P.B.o===t){const[u,v]=pontLoc(P,x,z);if(abs(v)<.85&&u>-2.2&&u<P.L+2.2)return true}return false}
+function debouche(t,x,z){for(const s of D.segs)if(s.A===t||s.B===t){const[a,o]=along(s,x,z),q=o*s.out;if((s.A===t?a:s.l-a)>0&&q>-.72&&q<min(.72,limPar(s)))return true}for(const P of D.ponts||[])if(P.A.o===t||P.B.o===t){const[u,v]=pontLoc(P,x,z);if(abs(v)<.85&&u>-2.2&&u<P.L+2.2)return true}return false}
 function tourDure(t,x,z,y){const d=distTour(t,x,z);if(d>4.4)return false;
-  if(y>t.deck-.95){if(y>t.deck+1.3)return false;if(d>parTour(t)-.2&&d<bordPlate(t)+.3&&!debouche(t,x,z))return true;
+  if(y>t.deck-.95){if(y>t.deck+1.3)return false;if(t.lv>1&&d<.34)return true;if(d>parTour(t)-.2&&d<bordPlate(t)+.3&&!debouche(t,x,z))return true;
     if(t.lv<2||t.lv===3&&t.sq){const p=t.lv<2?1.75:2.35;return max(abs(abs(x-t.x)-p),abs(abs(z-t.z)-p))<.28}
     return t.lv===3&&poteaux(t).some(a=>hypot(x-t.x-cos(a)*2.55,z-t.z-sin(a)*2.55)<.28)}
   if(t.lv<2)return d<2.5;const r=hypot(x-t.x,z-t.z);if(r<TI-.28){if(r<.34)return true;const h=helix(x,z,t.x,t.z,TI,t.dr+.55,1,t.pit)+t.y+.22;for(let k=0;k<5;k++){const m=h+k*t.pit;if(m<t.deck&&m>y+.66&&m<y+1.85)return true}return false} // sous la volée : pas la hauteur d'un homme
@@ -55,11 +57,14 @@ function touche1(o,x,z,y,bas,r){if(o.q)return y<o.y+o.h&&y+1.7>o.y&&x>o.q[0]-r&&
   const m=masque(o.n,(y+bas-o.y)/s[1],(y+1.65-o.y)/s[1]);if(!m)return false;const C=cos(o.a),Z=sin(o.a),X=dx*C-dz*Z,Y=dx*Z+dz*C,i0=max(0,floor(((X-r)/s[0]-m.x0)/PASM)),i1=min(m.w-1,floor(((X+r)/s[0]-m.x0)/PASM)),j0=max(0,floor(((Y-r)/s[2]-m.z0)/PASM)),j1=min(m.d-1,floor(((Y+r)/s[2]-m.z0)/PASM));
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(m.c[j*m.w+i]&&hypot((m.x0+(i+.5)*PASM)*s[0]-X,(m.z0+(j+.5)*PASM)*s[2]-Y)<r+.04)return true;return false}
 function obstDom(){const l=OBST.dom;l.clear();for(const o of S.dom){if(DOM[o.k].zone)continue;const r=rectOf(o),cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2,a=(o.r||0)*PI/2;poserObst(l,{n:o.k,x:cx,y:o.y,z:cz,a,s:[1,1,1]});if(o.k==='marche')poserObst(l,{n:'charrette',x:cx-4.3*cos(a)+3.1*sin(a),y:o.y,z:cz+4.3*sin(a)+3.1*cos(a),a:a+.6,s:[1,1,1]})}}
-function obstBlocs(){OBST.bloc.clear();for(const o of releve||[])poserObst(OBST.bloc,o);releve=null}
+function obstBlocs(){OBST.bloc.clear();for(const o of releve||[])poserObst(OBST.bloc,o);releve=null;
+  // vantail ouvert d'une porte de cour : seule la moitié côté gonds arrête, pour laisser libres les ruelles
+  for(const b of S.blocks)if(!b.round)for(const e of b.exts||[]){const[dx,dz]=SDIR[e.s],r=b.r,x=e.s%2?pan(r,e.s)-dx*.12:e.p+(e.s?.72:-.72),z=e.s%2?e.p+(e.s===3?.72:-.72):pan(r,e.s)-dz*.12,a=[PI/2+.35,.35,-PI/2+.35,PI+.35][e.s];for(const d of[.45,.75]){const X=x+cos(a)*d,Z=z-sin(a)*d;poserObst(OBST.bloc,{q:[X-.05,X+.05,Z-.05,Z+.05],y:yOf(b,0),h:2.45})}}}
 function obstNature(){const l=OBST.nat;l.clear();for(const n of['chene1','chene2','chene3','sapin1','sapin2','rocher1','rocher2','falaise1','falaise2']){const d=inst[n].data;for(let i=0;i<d.length;i+=9)if(max(abs(d[i]),abs(d[i+2]))<HALF+4){const s=abs(d[i+8]);poserObst(l,{n,x:d[i],y:d[i+1],z:d[i+2],a:d[i+3],s:[s,s,s]})}}}
 // clôture des vergers et pâturages, ouverte au milieu du côté nord
 function cloture(x,z,y,m){for(const o of S.dom){if(!DOM[o.k].zone||o.k==='champ')continue;const r=rectOf(o);if(x<r.x0-m||x>r.x1+m||z<r.z0-m||z>r.z1+m||y>hAt(x,z)+1)continue;const d=[z-r.z0,x-r.x1,z-r.z1,x-r.x0],s=d.reduce((b,v,i)=>abs(v)<abs(d[b])?i:b,0);if(abs(d[s])>=m)continue;
     if(s===2){const l=r.x1-r.x0,n=round(l/2.2),i=floor(n/2),a=r.x1-l*(i+1)/n,b=r.x1-l*i/n;if(x>a+.25&&x<b-.25)continue}return{s,d:d[s]}}return null}
+function enjamber(){const k=cloture(P1.x,P1.z,P1.y,.7);if(!k)return null;const u=k.s%2?0:1,v=(u?P1.z:P1.x)-k.d-sign0(k.d)*.5,x=u?P1.x:v,z=u?v:P1.z,h=floorAt(x,z,P1.y);return h<P1.y-1||solid(x,z,h)?null:['Enjamber la clôture',()=>{P1.x=x;P1.z=z;P1.y=h}]}
 function toitDonjon(b,x,z,y){const h=yOf(b,b.floors.length);if(y<h-.5||y>h+2)return false;const q=b.tops&&!droit(b)?hypot(x-b.sx,z-b.sz):0;if(q>VR-.16&&q<VR+.58&&!(abs(angd(atan2(z-b.sz,x-b.sx),b.sth))*q<.55))return true;
   if(b.round)return hypot(x-b.cx,z-b.cz)>b.R1-.05;const r=b.r;if(x<r.x0||x>r.x1||z<r.z0||z>r.z1)return true;return[r.x0-.35,r.x1+.35].some(X=>[r.z0-.35,r.z1+.35].some(Z=>hypot(x-X,z-Z)<1.57))}
 // tout ce qui n'est ni mur, ni tour, ni pièce
