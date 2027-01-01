@@ -60,10 +60,10 @@ function obstNature(){const l=OBST.nat;l.clear();for(const n of['chene1','chene2
 // clôture des vergers et pâturages, ouverte au milieu du côté nord
 function cloture(x,z,y,m){for(const o of S.dom){if(!DOM[o.k].zone||o.k==='champ')continue;const r=rectOf(o);if(x<r.x0-m||x>r.x1+m||z<r.z0-m||z>r.z1+m||y>hAt(x,z)+1)continue;const d=[z-r.z0,x-r.x1,z-r.z1,x-r.x0],s=d.reduce((b,v,i)=>abs(v)<abs(d[b])?i:b,0);if(abs(d[s])>=m)continue;
     if(s===2){const l=r.x1-r.x0,n=round(l/2.2),i=floor(n/2),a=r.x1-l*(i+1)/n,b=r.x1-l*i/n;if(x>a+.25&&x<b-.25)continue}return{s,d:d[s]}}return null}
-function toitDonjon(b,x,z,y){const h=yOf(b,b.floors.length);if(y<h-.5||y>h+2)return false;const q=hypot(x-b.sx,z-b.sz);if(q>VR-.16&&q<VR+.58&&!(abs(angd(atan2(z-b.sz,x-b.sx),b.sth))*q<.55))return true;
+function toitDonjon(b,x,z,y){const h=yOf(b,b.floors.length);if(y<h-.5||y>h+2)return false;const q=b.tops&&!droit(b)?hypot(x-b.sx,z-b.sz):0;if(q>VR-.16&&q<VR+.58&&!(abs(angd(atan2(z-b.sz,x-b.sx),b.sth))*q<.55))return true;
   if(b.round)return hypot(x-b.cx,z-b.cz)>b.R1-.05;const r=b.r;if(x<r.x0||x>r.x1||z<r.z0||z>r.z1)return true;return[r.x0-.35,r.x1+.35].some(X=>[r.z0-.35,r.z1+.35].some(Z=>hypot(x-X,z-Z)<1.57))}
 // tout ce qui n'est ni mur, ni tour, ni pièce
-function heurts(x,z,y){const c=inMap(cellOf(x),cellOf(z))?idx(cellOf(x),cellOf(z)):-1;for(const[k,bas,r]of[['bloc',.5,.17],['dom',.4,.2],['nat',.5,.2]])for(const o of OBST[k].get(c)||[])if(touche1(o,x,z,y,bas,r))return true;
+function heurts(x,z,y){const c=inMap(cellOf(x),cellOf(z))?idx(cellOf(x),cellOf(z)):-1;for(const[k,bas,r]of[['bloc',.3,.17],['dom',.4,.2],['nat',.5,.2]])for(const o of OBST[k].get(c)||[])if(touche1(o,x,z,y,bas,r))return true;
   if(cloture(x,z,y,.2))return true;for(const b of S.blocks)if(b.keep&&x>b.r.x0-2&&x<b.r.x1+2&&z>b.r.z0-2&&z<b.r.z1+2&&toitDonjon(b,x,z,y))return true;return false}
 
 /* ---------- Passage dans les pièces meublées ---------- */

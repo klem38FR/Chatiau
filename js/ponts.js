@@ -7,6 +7,7 @@ const PONT_MIN=2.5,PONT_MAX=16,PONT_L=.95,PONT_LEVE=1.36,PONT_PENTE=.35,PONTC={b
 const PT=new Map,PLON=new Map; // ouverture animée (0 baissé, 1 relevé) et dernière portée connue
 const pontBat=(x,z)=>{for(const b of S.blocks){if(b.round){if(abs(hypot(x-b.cx0,z-b.cz0)-b.Rx)<.4)return{b,s:-1};continue}for(let s=0;s<4;s++){const[A,B]=long(b.r,s),p=s%2?z:x;if(abs((s%2?x:z)-pan(b.r,s))<.1&&p>A+.9&&p<B-.9&&!b.ct.some(c=>c[1]===s&&meme(c[0],b)))return{b,s}}}return null};
 const rondDe=b=>{const r=b.r;b.cx0=(r.x0+r.x1)/2;b.cz0=(r.z0+r.z1)/2;b.Rx=min(r.x1-r.x0,r.z1-r.z0)/2-.25};
+const angEsc=b=>atan2(b.es.z-b.cz0,b.es.x-b.cx0);
 const facette=a=>round(a/TAU*KN)/KN*TAU;
 // position approchée d'un appui, sans connaître l'autre
 function appui0(q){if(q.k==='w'){const s=D.segs.find(s=>s.w.id===q.id);return s?onSeg(s,q.u*s.l):null}if(q.k==='t'){const t=tw(q.id);return t?[t.x,t.z]:null}return[q.x,q.z]}
@@ -25,9 +26,9 @@ const HTOIT={eglise:24,moulin:14};
 function pontRefus(P,moi){const{A,B,L}=P;if(A.o===B.o||A.k==='b'&&B.k==='b'&&meme(A.o,B.o))return"Reliez deux façades différentes";if(L<PONT_MIN)return'Façades trop proches : 3 m au moins';if(L>PONT_MAX)return`Trop long : ${PONT_MAX} m au plus, ici ${round(L)} m`;
   const biais=q=>q.s<0?.58:.7;if(A.nx*P.dx+A.nz*P.dz<biais(A)||-(B.nx*P.dx+B.nz*P.dz)<biais(B))return'Trop en biais : les deux façades doivent se faire face';
   for(const q of[A,B]){if(q.k==='w'){const s=q.o;if(q.a<3.9||q.a>s.l-3.9)return"Trop près d'une tour : reliez plutôt la tour elle-même";if(s.g!=null&&abs(q.a-s.g)<GO+GR+1.2)return'Trop près du châtelet'}
-    if(q.k==='b'){const b=q.o;if(q.l>=b.floors.length||!shut(b,q.l))return'Cet étage n\'existe pas ou est ouvert sur arcades';if(q.s<0){const da=[-PI/2,0,PI/2,PI][b.door??2];if(abs(angd(q.ang,da+PI*.72))<.6)return"L'escalier du donjon gêne : visez un autre côté";continue}
+    if(q.k==='b'){const b=q.o;if(q.l>=b.floors.length||!shut(b,q.l))return'Cet étage n\'existe pas ou est ouvert sur arcades';if(q.s<0){if(b.es&&abs(angd(q.ang,angEsc(b)))<.6)return"L'escalier du donjon gêne : visez un autre côté";continue}
       if(b.ct.some(c=>c[1]===q.s&&shut(c[0],q.l)&&q.p>c[2]-.9&&q.p<c[3]+.9))return'La pièce voisine bouche cette façade';if(b.vis&&b.sc!=null&&CSIDE[b.sc].includes(q.s)){const[a,e]=long(b.r,q.s);if(lowEnd(b.sc,q.s)?q.p-a<2.9:e-q.p<2.9)return"L'escalier gêne de ce côté"}
-      if((D.links||[]).some(k=>k.b===b&&k.k===q.s&&k.L===q.l&&abs(k.p-q.p)<1.7))return'Une porte donne déjà sur la muraille ici'}}
+      if(!moi&&gene(b,q.s,q.p))return"L'escalier gêne de ce côté";if((D.links||[]).some(k=>k.b===b&&k.k===q.s&&k.L===q.l&&abs(k.p-q.p)<1.7))return'Une porte donne déjà sur la muraille ici'}}
   const dy=abs(P.y1-P.y0);if(dy/L>PONT_PENTE)return`Trop de dénivelé : ${dy.toFixed(1).replace('.',',')} m d'écart`;
   for(const q of D.ponts||[])if(q.p!==moi){for(const a of[A,B])for(const b of[q.A,q.B])if(a.o===b.o&&hypot(a.x-b.x,a.z-b.z)<3)return"Trop près d'un autre pont";const E=(R,u)=>({x:R.x+R.dx*u,z:R.z+R.dz*u});if(cross(E(P,0),E(P,L),E(q,0),E(q,q.L))&&abs(pontY(P,L/2)-pontY(q,q.L/2))<4)return'Croise un autre pont'}
   for(let u=.2;u<=L;u+=.4)for(const v of[-1.2,0,1.2]){const x=P.x+P.dx*u-P.dz*v,z=P.z+P.dz*u+P.dx*v,y=pontY(P,u),pres=min(u,L-u)<1.8;if(!inMap(cellOf(x),cellOf(z)))return'Hors du domaine';if(hAt(x,z)>y-1)return"Trop près du sol : il faut plus de hauteur, un étage par exemple";
@@ -85,7 +86,7 @@ function viseFacade(px,py){for(let h=70;h>-4;h-=.25){const[x,z]=pick(px,py,h),cx
 // appui choisi dans la façade visée, au plus droit vers O (point [x,z], normale n) ; y : hauteur à rejoindre
 function choixAppui(p,O,n,y){const{k,o,h}=p.f;if(k==='t')return{k,id:o.id};const colle=(v,l)=>{let b=v,d=2.6;for(const c of l)if(c!=null&&abs(c-v)<d){d=abs(c-v);b=c}return b};
   if(k==='w'){const dn=n?-n[0]*o.dz+n[1]*o.dx:0,[a0,o0]=along(o,O[0],O[1]),a=clamp(colle(along(o,p[0],p[1])[0],[a0,abs(dn)>.75?a0-o0/dn*(n[0]*o.dx+n[1]*o.dz):null]),3.95,o.l-3.95);return{k,id:o.w.id,u:a/o.l}}
-  const nv=range(o.floors.length).filter(l=>shut(o,l)),l=nv.reduce((a,b)=>abs(yOf(o,b)-y)<abs(yOf(o,a)-y)?b:a,nv[0]??0);if(o.round){rondDe(o);const v=atan2(O[1]-o.cz0,O[0]-o.cx0),e=angd(v,[-PI/2,0,PI/2,PI][o.door??2]+PI*.72),a=facette(abs(e)<.7?v-e+(e<0?-.72:.72):v);return{k,x:o.cx0+cos(a)*o.Rx,z:o.cz0+sin(a)*o.Rx,l}}
+  const nv=range(o.floors.length).filter(l=>shut(o,l)),l=nv.reduce((a,b)=>abs(yOf(o,b)-y)<abs(yOf(o,a)-y)?b:a,nv[0]??0);if(o.round){rondDe(o);const v=atan2(O[1]-o.cz0,O[0]-o.cx0),e=o.es?angd(v,angEsc(o)):9,a=facette(abs(e)<.7?v-e+(e<0?-.72:.72):v);return{k,x:o.cx0+cos(a)*o.Rx,z:o.cz0+sin(a)*o.Rx,l}}
   const r=o.r,ds=[r.z0-O[1],O[0]-r.x1,O[1]-r.z1,r.x0-O[0]],s=ds.indexOf(max(...ds)),[A,B]=long(r,s),v=s%2?1:0,c=n&&abs(n[1-v])>.7?O[v]+n[v]/n[1-v]*(pan(r,s)-O[1-v]):null,q=clamp(colle(p[v],[O[v],c]),A+1,B-1);return{k,x:s%2?pan(r,s):q,z:s%2?q:pan(r,s),l}}
 const planche=(p)=>p.f.k==='w'?wallTop(p.f.o,along(p.f.o,p[0],p[1])[0]):p.f.k==='t'?p.f.o.deck:null;
 function planPont(t,a,b){const non=(why,draw)=>({ok:false,why,cost:{},draw}),mire=p=>g=>{const y=(planche(p)??p.f.h)+.4;g.at(0,0,0);g.box(p[0]-1.1,y-.5,p[1]-1.1,p[0]+1.1,y,p[1]+1.1,NT,M.wood)};
