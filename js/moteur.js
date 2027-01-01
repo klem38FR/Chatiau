@@ -72,13 +72,14 @@ class Geo{
     for(let i=k[0],e=k[0]+k[1];i<e;i++){const o=i*14,p=i*7,n=this.n++,f=n*5,b=n*20,X=KD.s[p]*.001*sx[0],Y=KD.s[p+1]*.001*sx[1],Z=KD.s[p+2]*.001*sx[2],nx=KD.b[o+6],nz=KD.b[o+8];this.f[f]=X*C+Z*S+wx;this.f[f+1]=Y+wy;this.f[f+2]=-X*S+Z*C+wz;this.i8[b+12]=nx*C+nz*S;this.i8[b+13]=KD.b[o+7];this.i8[b+14]=-nx*S+nz*C;this.u8[b+15]=KD.u[o+9]*ao;this.u8[b+16]=KD.u[o+10];this.u8[b+17]=KD.u[o+11];this.u8[b+18]=KD.u[o+12];this.u8[b+19]=KD.u[o+13]}}
 }
 let ARMC=[.55,.12,.17];
+const NINST=13; // valeurs par exemplaire dans Mesh.data (voir add)
 class Mesh{
   constructor(){this.vao=gl.createVertexArray();this.b=gl.createBuffer();this.n=0;this.ib=null;this.k=0;gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.b);
     [[0,3,gl.FLOAT,false,0],[1,3,gl.BYTE,true,12],[2,4,gl.UNSIGNED_BYTE,true,16],[6,1,gl.UNSIGNED_BYTE,true,15]].forEach(([l,s,t,n,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,t,n,20,o)})}
   set(g){if(this.garde)this.src=g;gl.bindBuffer(gl.ARRAY_BUFFER,this.b);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(g.buf,0,g.n*20),gl.STATIC_DRAW);this.n=g.n;return this}
   inst(){this.ib=gl.createBuffer();this.data=[];gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.ib);[[3,4,0],[4,4,16],[5,1,32],[7,4,36]].forEach(([l,s,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,52,o);gl.vertexAttribDivisor(l,1)});return this}
   add(x,y,z,yaw,r=1,g=1,b=1,ph=0,sc=1,d0=0,d1=0,d2=0,d3=0){this.data.push(x,y,z,yaw,r,g,b,ph,sc,d0,d1,d2,d3)}
-  up(){gl.bindBuffer(gl.ARRAY_BUFFER,this.ib);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.data),gl.DYNAMIC_DRAW);this.k=this.data.length/13}
+  up(){gl.bindBuffer(gl.ARRAY_BUFFER,this.ib);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.data),gl.DYNAMIC_DRAW);this.k=this.data.length/NINST}
   draw(){if(!this.n)return;gl.bindVertexArray(this.vao);if(this.ib){if(this.k)gl.drawArraysInstanced(gl.TRIANGLES,0,this.n,this.k)}else{gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,...ARMC,0);gl.vertexAttrib1f(5,1);gl.drawArrays(gl.TRIANGLES,0,this.n)}}
 }
 /* Villageois (js/gens.js) : m >= 40 porte l'os et la teinte. iD = demi-foulée en mètres, outil et part du geste, seconde étoffe, cheveux.
