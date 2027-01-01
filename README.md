@@ -23,6 +23,7 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 - `js/mobilier.js` : ameublement selon l'usage, sans meuble devant les portes
 - `js/blason.js` : héraldique, dessin de l'écu et blasonnement
 - `js/heros.js` : le joueur à pied, corps visible, équipement (protection, vitesse, vision), frappe, parade et tir à l'arc
+- `js/gens.js` : les villageois, sept silhouettes articulées, habits, outils et gestes selon le métier
 - `js/jeu.js` : économie, outils, interface, visite à pied, sauvegarde
 - `assets/` : textures (albédo et rugosité, normales, occlusion et relief) et modèles
 - `atelier/` : scripts qui produisent les textures (`tex.py`, `pack.py`) et les modèles dans Blender (`kit.py`)
@@ -66,6 +67,13 @@ Une pièce de 128 m² compte comme deux pièces ordinaires pour les bonus, 192 m
   fermer une enceinte. En dessous, il redevient une colline
 - Le sol sous les constructions est protégé. Creuser sous le niveau de l'eau forme un étang
 - Seuls les écarts avec la carte sont enregistrés (`S.map`, `S.rel`). Les parties sans carte reprennent sur la butte, à l'identique
+
+## Villageois
+
+- Les modèles sont construits au chargement par `js/gens.js`, en deux niveaux de détail. Une silhouette = une ligne de `SILH`
+- L'outil et le geste viennent du métier (`METIER`) : houe aux champs, pic à la carrière, hache chez le bûcheron, houlette au pâturage,
+  sac au moulin et à la ferme, panier au marché et à la taverne, marteau à la forge
+- L'animation est calculée par la carte graphique (`GENSV` dans `js/moteur.js`) : pieds et mains ont une cible, genoux et coudes s'en déduisent
 
 ## Vérifier les shaders
 
