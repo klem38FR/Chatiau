@@ -23,6 +23,7 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 - `js/escaliers.js` : escaliers posés par le joueur (droit ou en colimaçon), trémies, rampes, niveaux desservis, division d'une pièce
 - `js/ponts.js` : ponts relevables en bois entre deux façades (appuis, pose, manœuvre, dessin)
 - `js/heurts.js` : raccord des remparts aux tours (marches du chemin de ronde) et collisions à pied
+- `js/coursives.js` : coursives de bois entre un étage de bâtiment et les remparts (tracé, marches, coudes, poteaux)
 - `js/mobilier.js` : ameublement selon l'usage, sans meuble devant les portes
 - `js/blason.js` : héraldique, dessin de l'écu et blasonnement
 - `js/heros.js` : le joueur à pied, corps visible, équipement (protection, vitesse, vision), frappe, parade et tir à l'arc
@@ -71,6 +72,15 @@ Une pièce de 128 m² compte comme deux pièces ordinaires pour les bonus, 192 m
 - De 3 à 16 m, en une volée, ou deux au-delà de 7,5 m. Les limites sont en tête de `js/ponts.js`
 - Relever ou baisser : depuis la fiche du pont, ou à pied avec E à l'une de ses extrémités. Relevé, il coupe le passage
 - Un pont qui perd un appui ou dont le passage est bâti est retiré, la moitié du bois est rendue
+
+## Rejoindre les remparts par une coursive
+
+- Onglet Château, Coursive : faire glisser d'un bâtiment à une muraille, une tour ou un autre bâtiment (ou toucher l'un puis l'autre).
+  Aussi depuis la fiche du bâtiment : Relier par une coursive. Une porte s'ouvre d'elle-même à l'étage
+- Elle part d'un étage, donjon compris, et rattrape la différence de hauteur par des marches : deux niveaux suffisent pour une courtine
+- Le tracé est droit, sinon avec un ou deux coudes pour contourner un obstacle. 32 m et 85 % de pente au plus (en tête de `js/coursives.js`)
+- On circule dessous. Les poteaux évitent les portes, les chemins et l'eau
+- Enregistrement : `S.cours`, appuis seuls. Si son passage se bouche, la coursive cherche un autre tracé, sinon elle est retirée et la moitié du bois rendue
 
 ## Cartes et relief
 

@@ -15,7 +15,7 @@ function doorAt(b,o,s,a,e){let lo=a+.65,hi=e-.65,p=(a+e)/2;for(const[v,k]of[[b,s
 const wallTop0=(s,a)=>max(topLine(s,a),s.A.deck-s.pt*max(0,a-s.ra),s.B.deck-s.pt*max(0,s.l-s.rb-a));
 // raccords possibles d'un corps de bâtiment avec les murailles proches (un par muraille, le plus court d'abord)
 function reach(b){if(b.keep||b.round)return[];const r=b.r,mx=b.cor?7:b.vis?5:3.5,lx=b.w>=b.d,out=[];
-  for(const s of D.segs){let best=null;for(let k=0;k<4;k++){const[dx,dz]=SDIR[k],A=k%2?r.z0:r.x0,B=k%2?r.z1:r.x1,dn=-dx*s.dz+dz*s.dx;if(abs(dn)<.5)continue;
+  for(const s of D.segs){if(dejaRelie(b,s))continue;let best=null;for(let k=0;k<4;k++){const[dx,dz]=SDIR[k],A=k%2?r.z0:r.x0,B=k%2?r.z1:r.x1,dn=-dx*s.dz+dz*s.dx;if(abs(dn)<.5)continue;
       for(let p=B-A<2.5?(A+B)/2:A+1;p<=B-.95;p+=.5){if(b.ct.some(c=>c[1]===k&&p>c[2]-.9&&p<c[3]+.9)||gene(b,k,p))continue;if(b.vis&&b.sc!=null&&CSIDE[b.sc].includes(k)&&(lowEnd(b.sc,k)?p-A<2.9:B-p<2.9))continue;
         const x=k===1?r.x1:k===3?r.x0:p,z=k===0?r.z0:k===2?r.z1:p,[a0,o0]=along(s,x,z);if(o0*s.out>=0)continue;const t=-o0/dn,a=a0+t*(dx*s.dx+dz*s.dz);if(t<.35||t>mx||a<max(4.6,s.ra+1)||a>s.l-max(4.6,s.rb+1)||s.g!=null&&abs(a-s.g)<GO+GR+1.2)continue;
         let ok=true;for(let u=.4;u<t&&ok;u+=.4){const X=cellOf(x+dx*u),Z=cellOf(z+dz*u),i=inMap(X,Z)?idx(X,Z):0,o=D.occ[i];if((o===1||o===3||o===4||o===10)&&D.own[i]!==b)ok=false}if(!ok)continue;
@@ -27,7 +27,7 @@ function derivePassages(){D.links=[];for(const s of D.segs)s.lk=[];const B=S.blo
   portesMitoyennes(B);const pris=new Set;
   for(const b of B){b.need=0;for(const k of reach(b)){if(b.g&&pris.has(b.g))break;if(!shut(b,k.L)){b.need=k.L+1;continue}k.y0=yOf(b,k.L);if(k.s.lk.some(q=>abs(q.a-k.a)<6&&abs(q.y-k.y0)>.5))continue;k.s.lk.push({a:k.a,y:k.y0});if(b.g)pris.add(b.g);b.lv[k.L].h[k.k].push([k.p-.65,k.p+.65,0,2.35,1]);D.links.push(k)}}
   for(const k of D.links){k.y1=max(k.y0,wallTop(k.s,k.a));k.m=max(.5,k.t-1.15/abs(k.dn))}
-  derivePonts();
+  derivePonts();deriveCours();
   for(const b of S.blocks){const n=b.floors.length;b.tops=b.vis?n-1:aEsc(b)?b.keep?n:n-1:0}desservir()}
 // porte vers la cour d'un couloir ou d'une cage
 function extOf(b){if(!shut(b,0))return null;const r=b.r,out=(s,p)=>{if(b.ct.some(c=>c[1]===s&&shut(c[0],0)&&p>c[2]-.9&&p<c[3]+.9))return null;const x=s===1?r.x1+1:s===3?r.x0-1:p,z=s===0?r.z0-1:s===2?r.z1+1:p,i=inMap(cellOf(x),cellOf(z))?D.occ[idx(cellOf(x),cellOf(z))]:2;return i&&i!==10&&i!==6&&i!==9?null:{s,p,x,z}};

@@ -20,7 +20,7 @@ const angleSurRonde=o=>{const r=rectOf(o);return D.segs.some(s=>[[r.x0,r.z0],[r.
 const limPar=s=>s.w.lv<2?.46:s.w.lv===3?1:.48;
 const ouvertPont=(s,a)=>(s.po||[]).some(q=>q.o===s.out&&abs(q.a-a)<.95);
 // débouché d'une courtine ou d'un pont sur une plate-forme
-function debouche(t,x,z){for(const s of D.segs)if(s.A===t||s.B===t){const[a,o]=along(s,x,z),q=o*s.out;if((s.A===t?a:s.l-a)>0&&q>-.72&&q<min(.72,limPar(s)))return true}for(const P of D.ponts||[])if(P.A.o===t||P.B.o===t){const[u,v]=pontLoc(P,x,z);if(abs(v)<.85&&u>-2.2&&u<P.L+2.2)return true}return false}
+function debouche(t,x,z){for(const s of D.segs)if(s.A===t||s.B===t){const[a,o]=along(s,x,z),q=o*s.out;if((s.A===t?a:s.l-a)>0&&q>-.72&&q<min(.72,limPar(s)))return true}for(const P of[...D.ponts||[],...D.coursB||[]])if(P.A.o===t||P.B.o===t){const[u,v]=pontLoc(P,x,z);if(abs(v)<.85&&u>-2.2&&u<P.L+2.2)return true}return false}
 function tourDure(t,x,z,y){const d=distTour(t,x,z);if(d>4.4)return false;
   if(y>t.deck-.95){if(y>t.deck+1.3)return false;if(t.lv>1&&d<.34)return true;if(d>parTour(t)-.2&&d<bordPlate(t)+.3&&!debouche(t,x,z))return true;
     if(t.lv<2||t.lv===3&&t.sq){const p=t.lv<2?1.75:2.35;return max(abs(abs(x-t.x)-p),abs(abs(z-t.z)-p))<.28}
@@ -57,7 +57,7 @@ function touche1(o,x,z,y,bas,r){if(o.q)return y<o.y+o.h&&y+1.7>o.y&&x>o.q[0]-r&&
   const m=masque(o.n,(y+bas-o.y)/s[1],(y+1.65-o.y)/s[1]);if(!m)return false;const C=cos(o.a),Z=sin(o.a),X=dx*C-dz*Z,Y=dx*Z+dz*C,i0=max(0,floor(((X-r)/s[0]-m.x0)/PASM)),i1=min(m.w-1,floor(((X+r)/s[0]-m.x0)/PASM)),j0=max(0,floor(((Y-r)/s[2]-m.z0)/PASM)),j1=min(m.d-1,floor(((Y+r)/s[2]-m.z0)/PASM));
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(m.c[j*m.w+i]&&hypot((m.x0+(i+.5)*PASM)*s[0]-X,(m.z0+(j+.5)*PASM)*s[2]-Y)<r+.04)return true;return false}
 function obstDom(){const l=OBST.dom;l.clear();for(const o of S.dom){if(DOM[o.k].zone)continue;const r=rectOf(o),cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2,a=(o.r||0)*PI/2;poserObst(l,{n:o.k,x:cx,y:o.y,z:cz,a,s:[1,1,1]});if(o.k==='marche')poserObst(l,{n:'charrette',x:cx-4.3*cos(a)+3.1*sin(a),y:o.y,z:cz+4.3*sin(a)+3.1*cos(a),a:a+.6,s:[1,1,1]})}}
-function obstBlocs(){OBST.bloc.clear();for(const o of releve||[])poserObst(OBST.bloc,o);releve=null;
+function obstBlocs(){OBST.bloc.clear();for(const o of releve||[])poserObst(OBST.bloc,o);releve=null;obstCours();
   // vantail ouvert d'une porte de cour : seule la moitié côté gonds arrête, pour laisser libres les ruelles
   for(const b of S.blocks)if(!b.round)for(const e of b.exts||[]){const[dx,dz]=SDIR[e.s],r=b.r,x=e.s%2?pan(r,e.s)-dx*.12:e.p+(e.s?.72:-.72),z=e.s%2?e.p+(e.s===3?.72:-.72):pan(r,e.s)-dz*.12,a=[PI/2+.35,.35,-PI/2+.35,PI+.35][e.s];for(const d of[.45,.75]){const X=x+cos(a)*d,Z=z-sin(a)*d;poserObst(OBST.bloc,{q:[X-.05,X+.05,Z-.05,Z+.05],y:yOf(b,0),h:2.45})}}}
 function obstNature(){const l=OBST.nat;l.clear();for(const n of['chene1','chene2','chene3','sapin1','sapin2','rocher1','rocher2','falaise1','falaise2']){const d=inst[n].data;for(let i=0;i<d.length;i+=9)if(max(abs(d[i]),abs(d[i+2]))<HALF+4){const s=abs(d[i+8]);poserObst(l,{n,x:d[i],y:d[i+1],z:d[i+2],a:d[i+3],s:[s,s,s]})}}}

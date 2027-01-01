@@ -16,7 +16,7 @@ const MOAT=1,ROAD=2,CLEAR=4;
 let S,D={};
 const ARMS0={part:'plain',a:'azur',b:'or',ch:'lys',cc:'or',n:3,nom:'Maison de Hautecombe'};
 let carteChoisie='butte';
-const fresh=(free=false)=>({v:2,free,map:carteChoisie,rel:'',res:{o:900,b:1600,p:3000,f:300},pop:4,time:.40,nid:1,towers:[],walls:[],blocks:[],portes:[],ponts:[],esc:[],dom:[],cells:startCells(carteChoisie),noon:false,arms:{...ARMS0}});
+const fresh=(free=false)=>({v:2,free,map:carteChoisie,rel:'',res:{o:900,b:1600,p:3000,f:300},pop:4,time:.40,nid:1,towers:[],walls:[],blocks:[],portes:[],ponts:[],cours:[],esc:[],dom:[],cells:startCells(carteChoisie),noon:false,arms:{...ARMS0}});
 const tw=id=>S.towers.find(t=>t.id===id);
 
 /* ---------- Plan : occupation, enceinte, niveaux ---------- */
@@ -94,14 +94,14 @@ function deckAt(x,z){for(const b of D.bridges){if(b.main&&b.s.w.open===false)con
 const groundAt=(x,z)=>{const h=hAt(x,z),d=deckAt(x,z);return d==null?h:max(h,d)};
 function floorAt(x,z,y){let best=-99,ter=false;const lim=y+.65,f=(h,g)=>{if(h<=lim&&h>best){best=h;ter=!!g}};f(groundAt(x,z),1);
   for(const s of D.segs){const[a,o]=along(s,x,z);if(a>2.6&&a<s.l-2.6&&abs(o)<1.12&&(s.w.lv>1||o*s.out<.7&&o*s.out>-1.05))f(wallTop(s,a))}
-  for(const k of D.links||[]){const h=linkAt(k,x,z);if(h!=null)f(h)}for(const P of D.ponts||[]){const h=pontSol(P,x,z);if(h!=null)f(h)}
+  for(const k of D.links||[]){const h=linkAt(k,x,z);if(h!=null)f(h)}for(const P of D.ponts||[]){const h=pontSol(P,x,z);if(h!=null)f(h)}for(const P of D.cours||[]){const h=coursSol(P,x,z);if(h!=null)f(h)}
   for(const t of S.towers){const d=distTour(t,x,z);if(d>bordPlate(t))continue;const r=hypot(x-t.x,z-t.z);if(t.lv<2){f(t.deck);continue}if(r<TI){f(t.y+.12);const h=helix(x,z,t.x,t.z,TI-.02,t.dr+.55,1,t.pit);if(h!=null)for(let k=0;h+k*t.pit<=t.deck-t.y-.1;k++)f(t.y+.12+h+k*t.pit+.1)}else f(t.deck)}
   for(const b of S.blocks){const r=b.r;if(x<r.x0||x>r.x1||z<r.z0||z>r.z1)continue;if(b.round&&hypot(x-b.cx,z-b.cz)>b.R1)continue;const n=b.floors.length,st=dansTremie(b,x,z);for(let l=0;l<=n;l++){if(l===n&&!b.keep)break;if(!(st&&l>0&&l<=b.tops))f(yOf(b,l)+(l===n?.1:0))}
     marches(b,x,z,f)}
   floorAt.ter=ter;return best}
 function solid(x,z,y){if(abs(x)>HALF-1.5||abs(z)>HALF-1.5)return true;const cx=cellOf(x),cz=cellOf(z),dk=deckAt(x,z);if(dk==null&&y<hAt(x,z)+1&&(D.wat[idx(cx,cz)]&&(RIV[idx(cx,cz)]?hAt(x,z)<-1.5:hAt(x,z)<HB[(cz*2+1)*V+cx*2+1]-1.9)))return true;
   for(const t of S.towers)if(tourDure(t,x,z,y))return true;
-  for(const s of D.segs)if(murDur(s,x,z,y))return true;
+  for(const s of D.segs)if(murDur(s,x,z,y))return true;if(coursDur(x,z,y))return true;
   for(const b of S.blocks){const r=b.r,m=.27;if(x<r.x0-m||x>r.x1+m||z<r.z0-m||z>r.z1+m)continue;if(escBloc(b,x,z,y))return true;const l=floor((y-b.y-BASE+.7)/FLOOR);if(l<0||l>=b.floors.length)continue;
     if(b.round){const q=hypot(x-b.cx,z-b.cz);if(q>b.R1+m||q<b.R0-m)continue;const a=atan2(z-b.cz,x-b.cx);if(!l&&abs(angd(a,b.da))*q<.95||(b.pr||[]).some(k=>k.l===l&&abs(angd(a,k.a))*q<.95))continue;return true}
     const t=thick(b)+m,hit=[z<r.z0+t,x>r.x1-t,z>r.z1-t,x<r.x0+t];for(let s=0;s<4;s++)if(hit[s]){const p=s%2?z:x;if(!b.lv[l].h[s].some(h=>h[4]&&p>h[0]+.2&&p<h[1]-.2))return true}}
@@ -204,7 +204,7 @@ function mkCastle(){const g=new Geo(200000);
     else{const n=ceil(L/2.5);for(let k=0;k<n;k++){const u0=lerp(b.a,b.b,k/n),u1=lerp(b.a,b.b,(k+1)/n),h=u=>lerp(b.y0,b.y1,(u-b.a)/L);g.ramp(u0,u1,-1.5,1.5,h(u0)-.16,h(u1)-.16,h(u0),h(u1),NT,M.woodH,true);for(const q of[-1.35,1.35]){g.beam([u0,h(u0)-.28,q],[u1,h(u1)-.28,q],.24);if(k)g.beam([u0,h(u0)-4.5,q],[u0,h(u0)-.2,q],.26);if(k>1){g.beam([u0,h(u0),q*1.06],[u0,h(u0)+1,q*1.06],.12);g.beam([u0,h(u0)+.95,q*1.06],[u1,h(u1)+.95,q*1.06],.1)}}}
       if(b.main)for(const k of[-1.42,1.42])g.beam([1.3,b.y0+5,k],[min(b.b-.6,6),b.y0+.15,k],.05,C.iron,M.metal)}}
   g.at(0,0,0);for(let i=0;i<N*N;i++)if(D.br[i]&&S.cells[i]&ROAD){const X=mid(i%N),Z=mid((i/N)|0),y=D.brY[i];g.box(X-1,y-.18,Z-1,X+1,y,Z+1,NT,M.woodH,true);if(D.wat[i]){for(const q of[-.8,.8])g.beam([X+q,y-5,Z],[X+q,y-.15,Z],.28);g.beam([X-1,y-.3,Z],[X+1,y-.3,Z],.24);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=i%N+a,z=((i/N)|0)+b;if(inMap(x,z)&&D.wat[idx(x,z)]&&!D.br[idx(x,z)]){const p=a?[[X+a*.95,Z-1],[X+a*.95,Z+1]]:[[X-1,Z+b*.95],[X+1,Z+b*.95]];g.beam([p[0][0],y+.95,p[0][1]],[p[1][0],y+.95,p[1][1]],.1);g.beam([p[0][0],y,p[0][1]],[p[0][0],y+1,p[0][1]],.12)}}}}
-  mesh.castle.set(g)}
+  mkCours(g);mesh.castle.set(g)}
 function roofOf(b){return(b.chef||b).rf||(b.keep||b.floors.includes('chapelle')||b.floors.includes('salle')?'ardoise':'tuile')}
 // dalle percée du passage de la vis
 function floorSlab(g,b,y,hole,c,m,inset){const r=b.r,h=1.24,[x0,x1,z0,z1]=hole?tremie(b):[0,0,0,0],sl=(a,e,d,f)=>{if(d-a<.02||f-e<.02)return;g.box(max(a,r.x0+.05),y-.26,max(e,r.z0+.05),min(d,r.x1-.05),y-.02,min(f,r.z1-.05),NT,M.beamH,true);g.quad([a,y,f],[d,y,f],[d,y,e],[a,y,e],c,m)};
