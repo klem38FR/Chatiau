@@ -37,9 +37,11 @@ function coque(k,te,ouv,ep,col,t0=0,t1=1,env=false){const J=k.n(11,6),I=k.n(20,1
 function tete(k,o){const L=k.fin?LT:LTB,I=k.n(28,10);
   k.nappe('tete',TE.peau,L.map(t=>Array.from({length:I},(_,i)=>{const s=i/I*2-1;return peauTete(PI*Math.sign(s)*abs(s)**(k.fin?1.45:1),t)})),(j,i)=>{const t=L[j],s=i/I*2-1,x=abs(s);return k.fin&&t>.24&&t<.37&&x>.18&&x<.5?[212,142,116]:CHAIR},{c:[0,TY+TH*.48,0],ao:(j)=>L[j]<.08?.6:1});
   k.tour('tete',TE.peau,[[1.40,.060,.055,.060,0,-.006],[1.46,.050,.048,.053,0,-.004],[1.535,.049,.040,.054,0,-.004]],CHAIR,k.n(12,6),{ao:.72});
-  if(k.fin){const ye=TY+TH*.465;for(const s of[1,-1]){k.boule('tete',TE.fixe,[s*.0295,ye,.0635],[.0135,.0085,.0125],[214,206,194],8);k.boule('tete',TE.fixe,[s*.0290,ye,.0712],[.0058,.0062,.0055],o.yeux||[62,44,30],6);
-      k.tube('tete',TE.peau,[[s*.016,ye+.0055,.0725],[s*.029,ye+.0105,.0765],[s*.043,ye+.005,.0675]],.0036,[186,132,104],5);
-      k.tube('tete',TE.poil,[[s*.013,ye+.0225,.0870],[s*.028,ye+.0265,.0838],[s*.046,ye+.0190,.0700]],[.0022,.0032,.0016],[190,190,190],5);
+  // yeux : blanc, iris et pupille affleurant la peau, sous la paupière ; le modèle léger garde le blanc et l'iris
+  const ye=TY+TH*.465;for(const s of[1,-1]){k.boule('tete',TE.fixe,[s*.0305,ye,k.n(.0655,.0715)],[.0165,k.n(.0112,.0125),.0125],[226,220,210],k.n(12,6));k.boule('tete',TE.fixe,[s*.0300,ye,k.n(.0735,.0800)],[k.n(.0078,.0090),k.n(.0088,.0100),.0062],o.yeux||[74,50,30],k.n(10,5));if(k.fin)k.boule('tete',TE.fixe,[s*.0300,ye,.0770],[.0040,.0044,.0034],[12,10,9],8)}
+  if(k.fin){for(const s of[1,-1]){
+      k.tube('tete',TE.peau,[[s*.0130,ye+.0030,.0700],[s*.0215,ye+.0105,.0760],[s*.0310,ye+.0125,.0770],[s*.0410,ye+.0090,.0725],[s*.0475,ye+.0010,.0640]],[.0016,.0026,.0028,.0026,.0016],[120,78,58],5);
+      k.tube('tete',TE.poil,[[s*.013,ye+.0245,.0915],[s*.022,ye+.0285,.0910],[s*.033,ye+.0285,.0875],[s*.048,ye+.0215,.0765]],[.0022,.0034,.0032,.0014],[170,170,170],5);
       if(o.oreilles)k.boule('tete',TE.peau,[s*.0755,TY+TH*.42,-.006],[.008,.029,.017],[206,146,118],8)}
     k.tube('tete',TE.peau,[[-.022,TY+TH*.163,.0715],[-.008,TY+TH*.170,.0800],[.008,TY+TH*.170,.0800],[.022,TY+TH*.163,.0715]],[.0015,.0038,.0038,.0015],[176,96,84],6)}}
 const barbe=(k,l=1)=>{const J=k.n(6,3),I=k.n(18,8);k.nappe('tete',TE.poil,Array.from({length:J+1},(_,j)=>{const v=j/J;return Array.from({length:I+1},(_,i)=>{const a=lerp(-1.75,1.75,i/I),q=abs(a)/1.75,h=lerp(.135,.50,q**2.2),t=lerp(-.02,h,v),p=peauTete(a,clamp(t,.02,1),.010*(1-.6*q)*smooth(1.02,.7,v)+.003);return[p[0],p[1]-.042*l*(1-v)**1.5*(1-q*q),p[2]+.014*l*(1-v)*(1-q)]})}),(j,i)=>{const u=168+60*hash(i,j);return[u,u,u]},{tour:false,c:[0,TY+.06,0],env:true});
@@ -118,11 +120,11 @@ function outils(k,quoi){const n=k.n(8,5),fer=(os,P,w)=>k.nappe(os,TE.fixe,P.map(
 /* ---------- Les silhouettes du village ---------- */
 const GRIS=[92,84,74],BRUNC=[96,72,52],OCRE=[134,108,70];
 const SILH=[
-  {h:1,coif:'paille',manches:1,bandes:1,bourse:1,chausses:BRUNC},
+  {h:1,coif:'paille',manches:1,bandes:1,bourse:1,chausses:BRUNC,yeux:[70,104,128]},
   {f:1,coif:'voile',tablier:[170,158,130]},
   {h:1,coif:'chaperon',pelerine:1,barbe:.6,couteau:1,chausses:GRIS,bas:.56},
-  {f:1,coif:'foulard',manches:1,tablier:[156,138,104]},
-  {h:1,coif:'beguin',ventre:.035,bourse:1,tablier:[146,118,84],chausses:OCRE,oreilles:0},
+  {f:1,coif:'foulard',yeux:[78,104,62],manches:1,tablier:[156,138,104]},
+  {h:1,coif:'beguin',ventre:.035,bourse:1,tablier:[146,118,84],chausses:OCRE,oreilles:0,yeux:[70,104,128]},
   {h:1,coif:'nue',barbe:1.6,bandes:1,couteau:1,chausses:GRIS,oreilles:1,bas:.49},
   {f:1,coif:'voile',chale:1}];
 function silhouette(o,fin){const k=new Corps(fin);o.f?femme(k,o):homme(k,o);tete(k,o);coifs[o.coif](k);if(o.barbe)barbe(k,o.barbe);return k.g}
