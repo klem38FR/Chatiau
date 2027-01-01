@@ -43,9 +43,8 @@ function derivePonts(){D.ponts=[];D.pontC=new Set;let perdus=0;for(const s of D.
   for(const M of[PT,PLON])for(const k of M.keys())if(!S.ponts.some(p=>p.id===k))M.delete(k);D.pontsPerdus=perdus}
 // une tour insérée dans une muraille partage aussi ses ponts
 function scindePonts(w,n,a,l){for(const p of S.ponts||[])for(const q of[p.a,p.b])if(q.k==='w'&&q.id===w.id){const d=q.u*l;if(d>a){q.id=n.id;q.u=(d-a)/(l-a)}else q.u=d/a}}
-// parapet ouvert devant un pont : morceaux restants de l'intervalle [a, b]
+// parapet ouvert devant un pont
 const troue=(s,a,b)=>(s.po||[]).some(q=>q.o===s.out&&a<q.a+1.3&&b>q.a-1.3);
-function restes(s,a,b){let L=[[a,b]];for(const q of s.po||[])if(q.o===s.out)L=L.flatMap(([c,d])=>[[c,min(d,q.a-1.3)],[max(c,q.a+1.3),d]].filter(v=>v[1]-v[0]>.02));return L}
 const dirsPont=t=>(D.ponts||[]).flatMap(P=>[P.A,P.B].filter(q=>q.o===t).map(q=>atan2(q.z-t.z,q.x-t.x)));
 // plancher à pied : seuils fixes, et tablier quand il est baissé
 function pontSol(P,x,z){const[u,v]=pontLoc(P,x,z);if(abs(v)>PONT_L||u<-1.3||u>P.L+1.3)return null;return PT.get(P.p.id)>.01&&u>.3&&u<P.L-.3?null:pontY(P,u)}

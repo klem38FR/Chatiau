@@ -16,6 +16,7 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 - `index.html` : page, styles et interface
 - `js/moteur.js` : rendu PBR (ombres douces, occlusion ambiante, HDR), géométrie, chargement
 - `js/relief.js` : modèles de cartes, terrassement, falaises, semis d'arbres et de rochers
+- `js/creneaux.js` : parapets, merlons, mâchicoulis et hourds des murailles, des tours et du châtelet
 - `js/monde.js` : plan du château, collisions, chemins, maillages
 - `js/passages.js` : cages d'escalier, couloirs, galeries sur arcades, accès au chemin de ronde, empilement
 - `js/pieces.js` : pièces libres (fusion de rectangles, portes choisies, usage par niveau, toits des ailes)
