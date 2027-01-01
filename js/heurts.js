@@ -13,7 +13,19 @@ function sortieTour(t,dx,dz){const h=bordPlate(t);if(!carree(t))return h;let m=0
 // départs des rampes et hauteur des tours : deux plates-formes voisines restent reliées par des marches praticables
 function raccorderTours(){for(const s of D.segs){s.ra=sortieTour(s.A,s.dx,s.dz);s.rb=sortieTour(s.B,-s.dx,-s.dz)}
   for(let k=0;k<S.towers.length+1;k++){let bouge=false;for(const s of D.segs){const e=PENTE_MAX*max(0,s.l-s.ra-s.rb),[h,b]=s.A.deck>s.B.deck?[s.A,s.B]:[s.B,s.A];if(h.deck-b.deck>e+.01){b.deck=h.deck-e;bouge=true}}if(!bouge)break}
+  for(const s of D.segs)s.ev=largeurChatelet(s);
   for(const s of D.segs)s.pt=max(PENTE_R,abs(s.A.deck-s.B.deck)/max(.1,s.l-s.ra-s.rb))}
+// derrière les tours du châtelet, le chemin de ronde s'élargit côté cour, en encorbellement : débord à la distance a
+const ELARG=1.3;
+function elargi(s,a,e=s.ev){if(!e)return 0;const d=abs(a-s.g),f=max(smooth(3.2,1.2,abs(d-GO)),d<GO?.65:0);return e*f*smooth(s.ra,s.ra+1,a)*smooth(s.l-s.rb,s.l-s.rb-1,a)}
+// le débord se réduit si un bâtiment occupe déjà la place
+function largeurChatelet(s){if(s.g==null||s.w.lv<2)return 0;const R=[...S.blocks,...S.dom.filter(o=>!DOM[o.k].zone)].map(rectOf);
+  for(const e of[ELARG,1,.7,.4]){let ok=true;for(let a=s.g-7;a<=s.g+7&&ok;a+=.5)for(let v=1.2;v<1.5+elargi(s,a,e)&&ok;v+=.3){const[x,z]=onSeg(s,a,-s.out*v);ok=!R.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)}if(ok)return e}return 0}
+// bord du chemin de ronde côté cour : débord du châtelet sur corbeaux, et couvertine qui en suit la courbe
+function drawRive(g,s){const o=s.out,W=1.12,m=M.ashlar,a=TR-.25,b=s.l-a,Y=u=>topLine(s,u),c=s.ev?max(a,s.g-7):b,d=s.ev?min(b,s.g+7):b;
+  const hex=(u,v,q,r,bas,haut,t)=>{const P=y=>{const p=[[u,y(u),-o*r(u)],[v,y(v),-o*r(v)],[v,y(v),-o*q(v)],[u,y(u),-o*q(u)]];return o>0?p:p.reverse()};g.hex([...P(k=>Y(k)+bas),...P(k=>Y(k)+haut)],t,m,true)};
+  const suite=(p,q,pas)=>{const n=ceil((q-p)/pas);for(let k=0;k<n;k++){const u=lerp(p,q,k/n),v=lerp(p,q,(k+1)/n),e=x=>W+elargi(s,x);if(max(e(u),e(v))>W+.02)hex(u,v,()=>W-.05,e,-.34,0,NT);hex(u,v,x=>e(x)-.25,x=>e(x)+.08,-.02,.12,[136,134,128])}};
+  suite(a,c,2.5);if(s.ev){suite(c,d,.35);suite(d,b,2.5);const n=round((d-c)/.95);for(let k=0;k<=n;k++){const u=lerp(c,d,k/n),e=elargi(s,u);if(e>.2)for(let j=0;j<3;j++){const v=-o*(W-.1),w=-o*(W+e*(j+1)/3.3),y=Y(u)-1.2+j*.29;g.box(u-.17,y,min(v,w),u+.17,y+.3,max(v,w),NT,m,true)}}}}
 // un angle de bâtiment qui mordrait sur le chemin de ronde d'une muraille en biais
 const angleSurRonde=o=>{const r=rectOf(o);return D.segs.some(s=>[[r.x0,r.z0],[r.x1,r.z0],[r.x1,r.z1],[r.x0,r.z1]].some(p=>segDist(s,...p)<1.45))};
 // limite extérieure du marcheur, le long du parapet
