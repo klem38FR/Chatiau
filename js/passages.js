@@ -11,14 +11,14 @@ function visCorner(b){let bc=0,bv=1e9;for(let c=0;c<4;c++){let v=0;for(const[,s,
 // position de la porte entre deux pièces, à l'écart des vis
 function doorAt(b,o,s,a,e){let lo=a+.65,hi=e-.65,p=(a+e)/2;for(const[v,k]of[[b,s],[o,(s+2)%4]])if(v.vis){const A=k%2?v.r.z0:v.r.x0,B=k%2?v.r.z1:v.r.x1;lo=max(lo,A+.95);hi=min(hi,B-.95);if(lo<=hi)p=CSIDE[v.sc].includes(k)?(lowEnd(v.sc,k)?hi:lo):clamp(p,lo,hi)}return p}
 // chemin de ronde sans les paliers d'accès
-const wallTop0=(s,a)=>{const R=TR-.3,b=topLine(s,a),ra=s.A.deck-topLine(s,0),rb=s.B.deck-topLine(s,s.l),la=min(ra*1.3,s.l/2-R),lb=min(rb*1.3,s.l/2-R);return b+max(0,min(ra,ra*(1-(a-R)/la)),min(rb,rb*(1-(s.l-R-a)/lb)))};
+const wallTop0=(s,a)=>max(topLine(s,a),s.A.deck-s.pt*max(0,a-s.ra),s.B.deck-s.pt*max(0,s.l-s.rb-a));
 // raccords possibles d'un corps de bâtiment avec les murailles proches (un par muraille, le plus court d'abord)
 function reach(b){if(b.keep||b.round)return[];const r=b.r,mx=b.cor?7:b.vis?5:3.5,lx=b.w>=b.d,out=[];
   for(const s of D.segs){let best=null;for(let k=0;k<4;k++){const[dx,dz]=SDIR[k],A=k%2?r.z0:r.x0,B=k%2?r.z1:r.x1,dn=-dx*s.dz+dz*s.dx;if(abs(dn)<.5)continue;
       for(let p=B-A<2.5?(A+B)/2:A+1;p<=B-.95;p+=.5){if(b.ct.some(c=>c[1]===k&&p>c[2]-.9&&p<c[3]+.9))continue;if(b.vis&&b.sc!=null&&CSIDE[b.sc].includes(k)&&(lowEnd(b.sc,k)?p-A<2.9:B-p<2.9))continue;
-        const x=k===1?r.x1:k===3?r.x0:p,z=k===0?r.z0:k===2?r.z1:p,[a0,o0]=along(s,x,z);if(o0*s.out>=0)continue;const t=-o0/dn,a=a0+t*(dx*s.dx+dz*s.dz);if(t<.35||t>mx||a<4.6||a>s.l-4.6||s.g!=null&&abs(a-s.g)<GO+GR+1.2)continue;
+        const x=k===1?r.x1:k===3?r.x0:p,z=k===0?r.z0:k===2?r.z1:p,[a0,o0]=along(s,x,z);if(o0*s.out>=0)continue;const t=-o0/dn,a=a0+t*(dx*s.dx+dz*s.dz);if(t<.35||t>mx||a<max(4.6,s.ra+1)||a>s.l-max(4.6,s.rb+1)||s.g!=null&&abs(a-s.g)<GO+GR+1.2)continue;
         let ok=true;for(let u=.4;u<t&&ok;u+=.4){const X=cellOf(x+dx*u),Z=cellOf(z+dz*u),i=inMap(X,Z)?idx(X,Z):0,o=D.occ[i];if((o===1||o===3||o===4||o===10)&&D.own[i]!==b)ok=false}if(!ok)continue;
-        const c=t+abs(p-(A+B)/2)*.08+(b.cor&&(k%2===1)!==lx?3:0);if(best&&c>=best.c)continue;const yw=wallTop0(s,a);let L=1;while(L<9&&yOf(b,L)<yw-.9)L++;best={b,s,a,k,p,t,L,x,z,dx,dz,dn,o0,c}}}
+        const c=t+abs(p-(A+B)/2)*.08+(b.cor&&(k%2===1)!==lx?3:0);if(best&&c>=best.c)continue;const yw=wallTop0(s,a);let L=1;while(L<9&&yOf(b,L)<yw-.9)L++;const ecart=(d,t)=>yOf(b,L)-max(0,d-.9)/1.3>t.deck+.1;if(ecart(a-s.ra,s.A)||ecart(s.l-s.rb-a,s.B))continue;best={b,s,a,k,p,t,L,x,z,dx,dz,dn,o0,c}}}
     if(best)out.push(best)}
   out.sort((a,b)=>a.c-b.c);const ends=out.filter(q=>(q.k%2===1)===lx);return(b.cor&&ends.length?ends:out).slice(0,b.cor?2:1)}
 // mitoyennetés, portes, accès aux murailles et niveaux desservis
@@ -42,8 +42,6 @@ function drawLink(g,k){const pn=(k.dz*k.s.dz+k.dx*k.s.dx),F=v=>-(k.o0+v*pn)/k.dn
   for(let i=0;i<n;i++){const p=i/n,q=(i+1)/n,y=dy>.02?k.y0+dy*q:k.y0,yb=k.y0+dy*p-.38;g.hex([[A*p,yb,-w],[A*q,yb,-w],[B*q,yb,w],[B*p,yb,w],[A*p,y,-w],[A*q,y,-w],[B*q,y,w],[B*p,y,w]],NT,M.paving,true)}
   for(const[v,L]of[[-w,A],[w,B]])if(L>.15){const z0=v<0?v-.2:v,z1=v<0?v:v+.2;g.ramp(0,L,z0,z1,k.y0-.42,k.y1-.42,k.y0+.92,k.y1+.92,NT,m,true);g.ramp(0,L,z0-.05,z1+.05,k.y0+.92,k.y1+.92,k.y0+1.02,k.y1+1.02,[136,134,128],m,true)}
   const L=min(A,B);if(L>1.4)for(const v of[-.6,.6]){g.beam([.05,k.y0-1.7,v],[min(1.5,L*.6),k.y0-.4,v],.2);g.beam([.05,k.y0-1.8,v],[.05,k.y0-.4,v],.2)}if(L>3.4){const x=k.x+k.dx*L*.62,z=k.z+k.dz*L*.62,y=lerp(k.y0,k.y1,.62)-.38;g.box(L*.62-.42,hAt(x,z)-1.5,-.7,L*.62+.42,y,.7,NT,m)}g.at(0,0,0)}
-// palier et marches sur le chemin de ronde (repère local de la muraille)
-function drawLandings(g,s){const o=s.out,z0=o>0?-1.12:-.8,z1=o>0?.8:1.12,lo=u=>topLine(s,u)-.4;for(const k of s.lk||[]){if(k.y<wallTop0(s,k.a)+.04)continue;g.box(k.a-.9,min(lo(k.a-.9),lo(k.a+.9)),z0,k.a+.9,k.y,z1,NT,M.paving);for(const d of[-1,1])for(let j=0;j<24;j++){const u0=k.a+d*(.9+j*.26),u1=u0+d*.27,y=k.y-.2*(j+1);if(y<wallTop0(s,u1)+.02||u1<3||u1>s.l-3)break;g.box(min(u0,u1),lo(u1),z0,max(u0,u1),y,z1,NT,M.paving)}}}
 
 /* Construction */
 // une cage suit la hauteur des pièces et couloirs accolés
