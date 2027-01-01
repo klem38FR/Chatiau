@@ -112,7 +112,7 @@ function route(sx,sz,gx,gz,cost){const s=idx(sx,sz),g=idx(gx,gz),G=new Float32Ar
 
 /* ---------- Maillages ---------- */
 const C={wood:[110,78,50],iron:[72,74,80],red:[142,32,44],or:[206,160,66],linen:[216,204,176],hay:[194,163,92],fire:[255,150,56],dark:[52,46,42]};
-const mesh={terrain:new Mesh,water:new Mesh,castle:new Mesh,blocks:new Mesh,dom:new Mesh,over:new Mesh,ghost:new Mesh,ponts:new Mesh};let inst={};
+const mesh={terrain:new Mesh,water:new Mesh,castle:new Mesh,blocks:new Mesh,dom:new Mesh,over:new Mesh,ghost:new Mesh,ponts:new Mesh,huile:new Mesh};let inst={};
 const frac4=(x,z,t)=>{let n=0;for(const a of[-.99,.99])for(const b of[-.99,.99]){const X=cellOf(x+a),Z=cellOf(z+b);if(inMap(X,Z)&&t(idx(X,Z)))n++}return n/4};
 let farGeo=null,farEau=null,solG=null;const solC=new Uint8Array(V*V*3),solN=new Float32Array(V*V*3);
 // sommets du sol pour les carreaux de (i0,j0) à (i1,j1) exclus ; chaque carreau garde sa place dans le tampon
@@ -184,7 +184,7 @@ function drawWall(g,s,lamps=true){const w=s.w,lv=w.lv,yaw=atan2(-s.dz,s.dx),o=s.
   drawRive(g,s);
   drawMarches(g,s);
   drawParapet(g,s);
-  if(s.g!=null)drawGate(g,s,lamps)}
+  if(s.g!=null)drawGate(g,s,lamps);if(s.g!=null&&huileSur(w))drawBreteche(g,s,lamps)}
 // Châtelet : passage voûté en arc brisé entre deux tours, herse, vantaux et écu
 const archY=x=>{const a=1.6,r=2.15,c=r-a,X=abs(x);return 1.95+sqrt(max(0,r*r-(X+c)*(X+c)))};
 function drawGate(g,s,lamps){const o=s.out,W=1.12,y=s.gy,m=M.ashlar,w=s.w,B=topLine(s,s.g),yaw=atan2(-s.dz,s.dx);g.at(s.x,y,s.z,yaw);const n=16;for(let k=0;k<n;k++){const a=-1.6+3.2*k/n,b=a+3.2/n;const ya=archY(a),yb=archY(b);g.hex([[s.g+a,ya,-W],[s.g+b,yb,-W],[s.g+b,yb,W],[s.g+a,ya,W],[s.g+a,topLine(s,s.g+a)-y,-W],[s.g+b,topLine(s,s.g+b)-y,-W],[s.g+b,topLine(s,s.g+b)-y,W],[s.g+a,topLine(s,s.g+a)-y,W]],NT,m,true);for(const q of[-1,1]){const zz=q*(W+.09),ra=ya+.32,rb=yb+.32;g.hex([[s.g+a*1.0,ya-.02,zz-.09],[s.g+b,yb-.02,zz-.09],[s.g+b,yb-.02,zz+.09],[s.g+a,ya-.02,zz+.09],[s.g+a*1.16,ra,zz-.09],[s.g+b*1.16,rb,zz-.09],[s.g+b*1.16,rb,zz+.09],[s.g+a*1.16,ra,zz+.09]],[142,138,130],m,true)}}
@@ -257,7 +257,7 @@ function drawDom(g,o,lamps=true){const d=DOM[o.k],r=rectOf(o),cx=(r.x0+r.x1)/2,c
   if(o.k==='moulin'){const p=L(0,6.9,2.95);if(lamps)SAILS.push([p[0],p[1],p[2],a]);else g.kit('ailes',p[0],p[1],p[2],a)}
   if(lamps){const w=(o.r%2?r.z1-r.z0:r.x1-r.x0)/2,q=(o.r%2?r.x1-r.x0:r.z1-r.z0)/2;if(o.k!=='puits'&&o.k!=='carriere')LAMPS.push([...L(0,2.3,q+.2),7,1]);const sm={chaumiere:[-1.45,5.6,-.95],ferme:[3.9,5.5,-1.8],forge:[1.3,5.9,.2],taverne:[2.7,9.2,-1.7]}[o.k];if(sm)SMOKE.push(L(...sm))}}
 function mkDom(){const g=new Geo(200000);S.dom.forEach(o=>drawDom(g,o));mesh.dom.set(g);obstDom()}
-function rebuildCastle(all){resetFx();mkCastle();mkBlocks(all);mkDom();mkPonts()}
+function rebuildCastle(all){resetFx();mkCastle();mkBlocks(all);mkDom();mkPonts();mkHuile()}
 function initInst(){for(const n of['chene1','chene2','chene3','sapin1','sapin2','buisson','rocher1','rocher2','falaise1','falaise2','herbe','ble','serf','garde','mouton','ailes'])inst[n]=kitMesh(n);inst.herbe.noShadow=true;let g=new Geo;
   for(let k=0;k<8;k++){const a=k*.24,b=a+.24,u=k/8*255,v=(k+1)/8*255,p=[[a,0,0],[b,0,0],[b,1.25,0],[a,1.25,0]],c=[[u,255,0],[v,255,0],[v,0,0],[u,0,0]];for(const i of[0,1,2,0,2,3])g.lv(p[i],[0,0,1],c[i],M.flag,1);for(const i of[0,2,1,0,3,2])g.lv(p[i],[0,0,-1],c[i],M.flag,1)}inst.flag=new Mesh().set(g).inst();
   g=new Geo;const n=9;for(let j=0;j<6;j++)for(let i=0;i<n;i++){const P=(a,b)=>{const t=b/6*PI,p=a/n*TAU;return[sin(t)*cos(p)*.45,-cos(t)*.45,sin(t)*sin(p)*.45]},q=[P(i,j),P(i,j+1),P(i+1,j+1),P(i+1,j)];for(const k of[0,1,2,0,2,3]){const v=q[k];g.lv(v,v.map(x=>x/.45),[205,205,205],M.smoke,1)}}inst.puff=new Mesh().set(g).inst();inst.puff.noShadow=true}

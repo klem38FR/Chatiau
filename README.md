@@ -24,6 +24,7 @@ puis ouvrir http://localhost:8000. GitHub Pages convient aussi.
 - `js/ponts.js` : ponts relevables en bois entre deux façades (appuis, pose, manœuvre, dessin)
 - `js/heurts.js` : raccord des remparts aux tours (marches du chemin de ronde) et collisions à pied
 - `js/coursives.js` : coursives de bois entre un étage de bâtiment et les remparts (tracé, marches, coudes, poteaux)
+- `js/huile.js` : huile bouillante du châtelet (bretèche, chaudron, versement, recharge)
 - `js/mobilier.js` : ameublement selon l'usage, sans meuble devant les portes
 - `js/blason.js` : héraldique, dessin de l'écu et blasonnement
 - `js/heros.js` : le joueur à pied, corps visible, équipement (protection, vitesse, vision), frappe, parade et tir à l'arc
@@ -81,6 +82,12 @@ Une pièce de 128 m² compte comme deux pièces ordinaires pour les bonus, 192 m
 - Le tracé est droit, sinon avec un ou deux coudes pour contourner un obstacle. 32 m et 85 % de pente au plus (en tête de `js/coursives.js`)
 - On circule dessous. Les poteaux évitent les portes, les chemins et l'eau
 - Enregistrement : `S.cours`, appuis seuls. Si son passage se bouche, la coursive cherche un autre tracé, sinon elle est retirée et la moitié du bois rendue
+
+## Défendre la porte à l'huile bouillante
+
+- Toucher le châtelet (ou l'une de ses tours), puis « Ajouter l'huile bouillante » : 30 pierres, 20 bois, 30 or. Il faut une muraille de pierre
+- Verser : depuis la fiche, ou à pied avec E sur le chemin de ronde, devant le chaudron. L'huile rechauffe ensuite en 30 s
+- La vue défense en tient compte dans le trajet d'assaut. Prix, recharge, rayon et frein sont en tête de `js/huile.js`
 
 ## Cartes et relief
 
