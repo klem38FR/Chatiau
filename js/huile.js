@@ -41,7 +41,8 @@ function drawHuile(g,s,t){const o=s.out,T=wallTop(s,s.g),th=o*bascule(t),c=cos(t
   const f=t-HV0-fin;if(f>0&&t<HFIN){const[q]=jet(T,fin),r=1.55*smooth(-.3,2,f)*(1-smooth(HFIN-5,HFIN,t)),p=onSeg(s,s.g,o*(q+.25)),V=(a,e)=>{const l=r*e*(1+.16*sin(a*3+s.x)+.1*sin(a*5+1)),x=p[0]+cos(a)*l,z=p[1]+sin(a)*l;return[x,groundAt(x,z)+.07,z]};
     if(r>.02)for(let k=0;k<32;k++)for(let j=0;j<6;j++){const a=k/32*TAU,b=(k+1)/32*TAU,i=j/6,e=(j+1)/6;g.quad(V(b,e),V(a,e),V(a,i),V(b,i),[205,128,40],M.gold)}}}
 const murHuile=()=>D.segs.filter(s=>s.g!=null&&huileSur(s.w));
-function mkHuile(){const g=new Geo(4096);for(const s of murHuile())drawHuile(g,s,CHAUDE.get(s.w.id)??HFIN);mesh.huile.set(g)}
+function mkHuile(){const g=new Geo(4096);for(const s of murHuile())drawHuile(g,s,CHAUDE.get(s.w.id)??HFIN);mesh.huile.set(g);
+  if(SCN&&!SCN.solid.includes(mesh.huile))SCN.solid.push(mesh.huile)} // s'inscrit d'elle-même dans la scène
 function animeHuile(dt){let mv=false;for(const[id,t]of CHAUDE){const n=t+dt;if(t<HFIN)mv=true;if(n>=HUILE.rech)CHAUDE.delete(id);else CHAUDE.set(id,n)}if(mv)mkHuile()}
 // vapeur du chaudron, puis fumée au pied de la porte
 function fumeeHuile(){for(const s of murHuile()){const t=CHAUDE.get(s.w.id)??99,y=wallTop(s,s.g)+1.35,p=onSeg(s,s.g,s.out*HUQ);if(t>HFIN)for(let k=0;k<5;k++){const a=(T*.28+k/5)%1;inst.puff.add(p[0]+a*a*.5,y+a*1.5,p[1]+sin(a*5+k)*.1,k,1,1,1,0,(.16+a*.4)*(1-a*a)+.001)}

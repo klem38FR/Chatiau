@@ -198,7 +198,7 @@ function drawGate(g,s,lamps){const o=s.out,W=1.12,y=s.gy,m=M.ashlar,w=s.w,B=topL
   // écu au-dessus de l'arc, torches
   g.at(s.x,y,s.z,yaw);const ey=4.35,ez=o*(W+.06);const q=[[s.g-.62*o,ey,ez],[s.g+.62*o,ey,ez],[s.g+.62*o,ey+1.5,ez],[s.g-.62*o,ey+1.5,ez]];g.box(s.g-.72,ey-.1,min(o*W,ez-o*.01),s.g+.72,ey+1.6,max(o*W,ez-o*.01),[142,138,130],m,true);g.uv(...q,M.blason);
   for(const k of[-1,1]){const p=onSeg(s,s.g+k*1.95,o*1.25);g.kit('torche',s.g+k*1.95,1.9,o*(W+.02),o>0?0:PI);if(lamps)LAMPS.push([p[0],y+2.6,p[1],9,1])}g.at(0,0,0)}
-function mkCastle(){const g=new Geo(200000);
+function mkCastle(){mkHuile();const g=new Geo(200000);
   for(const s of D.segs)drawWall(g,s);
   for(const t of S.towers){const dirs=D.segs.filter(s=>s.A===t||s.B===t).map(s=>({a:s.A===t?atan2(s.dz,s.dx):atan2(-s.dz,-s.dx),w:PASSW}));const dp=dirsPont(t);drawTower(g,t,t.deck,dirs.concat(dp.map(a=>({a,w:1.2}))));let a=atan2(t.z-D.cz,t.x-D.cx);if(dp.some(d=>abs(angd(a,d))<.5))a+=1;POSTS.push([t.x+cos(a)*2.35,t.deck,t.z+sin(a)*2.35,a])}
   for(const s of D.segs)if(s.l>16&&s.g==null){let u=s.l/2;for(const q of s.po||[])if(abs(q.a-u)<2)u=q.a+(q.a>u?-2.4:2.4);const p=onSeg(s,u);POSTS.push([p[0],wallTop(s,u),p[1],atan2(s.dx*s.out,-s.dz*s.out)])}else if(s.g!=null)for(const k of[-2,2]){const p=onSeg(s,s.g+k,s.out*2.9);if(deckAt(...p)==null)POSTS.push([p[0],hAt(...p),p[1],atan2(s.dx*s.out,-s.dz*s.out)])}
@@ -258,7 +258,7 @@ function drawDom(g,o,lamps=true){const d=DOM[o.k],r=rectOf(o),cx=(r.x0+r.x1)/2,c
   if(o.k==='moulin'){const p=L(0,6.9,2.95);if(lamps)SAILS.push([p[0],p[1],p[2],a]);else g.kit('ailes',p[0],p[1],p[2],a)}
   if(lamps){const w=(o.r%2?r.z1-r.z0:r.x1-r.x0)/2,q=(o.r%2?r.x1-r.x0:r.z1-r.z0)/2;if(o.k!=='puits'&&o.k!=='carriere')LAMPS.push([...L(0,2.3,q+.2),7,1]);const sm={chaumiere:[-1.45,5.6,-.95],ferme:[3.9,5.5,-1.8],forge:[1.3,5.9,.2],taverne:[2.7,9.2,-1.7]}[o.k];if(sm)SMOKE.push(L(...sm))}}
 function mkDom(){const g=new Geo(200000);S.dom.forEach(o=>drawDom(g,o));mesh.dom.set(g);obstDom()}
-function rebuildCastle(all){resetFx();mkCastle();mkBlocks(all);mkDom();mkPonts();mkHuile()}
+function rebuildCastle(all){resetFx();mkCastle();mkBlocks(all);mkDom();mkPonts()}
 function initInst(){for(const n of['chene1','chene2','chene3','sapin1','sapin2','buisson','rocher1','rocher2','falaise1','falaise2','herbe','ble','serf','garde','mouton','ailes'])inst[n]=kitMesh(n);inst.herbe.noShadow=true;let g=new Geo;
   for(let k=0;k<8;k++){const a=k*.24,b=a+.24,u=k/8*255,v=(k+1)/8*255,p=[[a,0,0],[b,0,0],[b,1.25,0],[a,1.25,0]],c=[[u,255,0],[v,255,0],[v,0,0],[u,0,0]];for(const i of[0,1,2,0,2,3])g.lv(p[i],[0,0,1],c[i],M.flag,1);for(const i of[0,2,1,0,3,2])g.lv(p[i],[0,0,-1],c[i],M.flag,1)}inst.flag=new Mesh().set(g).inst();
   g=new Geo;const n=9;for(let j=0;j<6;j++)for(let i=0;i<n;i++){const P=(a,b)=>{const t=b/6*PI,p=a/n*TAU;return[sin(t)*cos(p)*.45,-cos(t)*.45,sin(t)*sin(p)*.45]},q=[P(i,j),P(i,j+1),P(i+1,j+1),P(i+1,j)];for(const k of[0,1,2,0,2,3]){const v=q[k];g.lv(v,v.map(x=>x/.45),[205,205,205],M.smoke,1)}}inst.puff=new Mesh().set(g).inst();inst.puff.noShadow=true}
