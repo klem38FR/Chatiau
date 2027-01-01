@@ -69,8 +69,8 @@ const seuil=(x,z,d)=>(D.seuils||[]).some(q=>hypot(q[0]-x,q[1]-z)<d);
 function planPorte(p){let best=null,bd=2.4;const L=p.on?grp(p.on):S.blocks;if(p.on&&p.on.round)return{ok:false,why:'La porte du donjon rond se règle depuis sa fiche',cost:{}};
   for(const b of L)if(!b.round)for(let s=0;s<4;s++){const r=b.r,[A,B]=long(r,s),u=s%2?p[1]:p[0],v=s%2?p[0]:p[1],d=hypot(v-pan(r,s),max(0,A-u,u-B));if(d>=(p.on?99:bd)||best&&d>=best.d)continue;const ct=b.ct.find(c=>c[1]===s&&u>=c[2]&&u<=c[3]);if(ct&&meme(ct[0],b))continue;best={b,s,u,d,ct}}
   if(!best)return{ok:false,why:'Touchez le mur à percer',cost:{}};const{b,s,u}=best,no=why=>({ok:false,why,cost:{}});let{ct}=best,q,p1,zone,why='';const nb=ct&&range(min(b.floors.length,ct[0].floors.length)).some(l=>shut(b,l)&&shut(ct[0],l));
-  if(ct&&nb){const[o,,a,e]=ct;p1=b.vis||o.vis?doorAt(b,o,s,a,e):e-a<3?(a+e)/2:clamp(round(u),a+1,e-1);const cur=b.pm.filter(m=>m.s===s&&m.o===o);q=b.vis||o.vis?cur[0]:cur.find(m=>abs(m.p-p1)<1.6);zone={cur:cur.map(m=>({a:s%2,c:pan(b.r,s),p:m.p})),ent:entrees(b,s,a,e)}}
-  else{if(!shut(b,0))return no('On circule déjà librement sous les arcades');p1=caler(b,s,u);const cur=b.gr.flatMap(m=>m.exts.map(x=>({...x,m})));q=cur.find(x=>x.m===b&&x.s===s&&abs(x.p-p1)<1.6);zone={cur:cur.map(x=>({a:x.s%2,c:pan(x.m.r,x.s),p:x.p})),ent:surCour(b).map(x=>x.e)};
+  if(ct&&nb){const[o,,a,e]=ct;p1=b.vis||o.vis?doorAt(b,o,s,a,e):e-a<3?(a+e)/2:clamp(round(u),a+1,e-1);const cur=b.pm.filter(m=>m.s===s&&m.o===o);q=b.vis||o.vis?cur[0]:cur.find(m=>abs(m.p-p1)<1.6);if(!q&&!b.vis&&!o.vis&&(gene(b,s,p1)||gene(o,(s+2)%4,p1)))return no("L'escalier bouche ce mur : visez plus loin ou déplacez-le");zone={cur:cur.map(m=>({a:s%2,c:pan(b.r,s),p:m.p})),ent:entrees(b,s,a,e)}}
+  else{if(!shut(b,0))return no('On circule déjà librement sous les arcades');p1=caler(b,s,u);if(gene(b,s,p1)&&!b.exts.some(x=>x.s===s&&abs(x.p-p1)<1.6))return no("L'escalier bouche ce mur : visez plus loin ou déplacez-le");const cur=b.gr.flatMap(m=>m.exts.map(x=>({...x,m})));q=cur.find(x=>x.m===b&&x.s===s&&abs(x.p-p1)<1.6);zone={cur:cur.map(x=>({a:x.s%2,c:pan(x.m.r,x.s),p:x.p})),ent:surCour(b).map(x=>x.e)};
     if(!q){if(auContact(b,s,p1))return no('Trop près de la pièce voisine');const[X,Z]=dehors(b.r,s,p1),i=inMap(cellOf(X),cellOf(Z))?D.occ[idx(cellOf(X),cellOf(Z))]:2;why=i===2||i===3||i===7||i===8?'La muraille bouche ce côté':i===1?'Un bâtiment bouche ce côté':i===5?"Il y a de l'eau ou un fossé ici":i===9?'Terrain trop escarpé devant cette porte':''}}
   const at={a:s%2,c:pan(b.r,s),p:q?q.p:p1};
   return{ok:!why,why,msg:(q?'Murer cette porte':'Percer une porte')+(ct&&nb?` vers : ${RM[mainF(ct[0])][0]}`:' vers la cour'),cost:{},draw:g=>{const y=yOf(b,0)+(ct&&nb&&!(shut(b,0)&&shut(ct[0],0))?FLOOR:0);g.at(0,0,0);at.a?g.box(at.c-.55,y,at.p-.75,at.c+.55,y+2.6,at.p+.75,NT,M.wood):g.box(at.p-.75,y,at.c-.55,at.p+.75,y+2.6,at.c+.55,NT,M.wood)},
@@ -79,7 +79,7 @@ const range=n=>[...Array(n).keys()];
 // un quart de tour emporte les portes choisies
 function tournerPortes(o,q){const r=rectOf(o),n=rectOf(q),cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2,nx=(n.x0+n.x1)/2,nz=(n.z0+n.z1)/2;S.portes=portes().map(e=>{if(![0,1,2,3].some(s=>surPan(e,r,s)))return e;const v=rives(e);if(v[0]&&v[1])return e;const x=(e.a?e.c:e.p)-cx,z=(e.a?e.p:e.c)-cz,X=nx+z,Z=nz-x;return{a:1-e.a,c:e.a?Z:X,p:e.a?X:Z,o:e.o}})}
 // démolition : un mur muré redevient libre pour la pièce restante
-function oterPiece(o){const G=grp(o);S.portes=portes().filter(e=>e.o||!G.some(b=>[0,1,2,3].some(s=>surPan(e,b.r,s))));S.blocks=S.blocks.filter(b=>!G.includes(b))}
+function oterPiece(o){const G=grp(o);S.portes=portes().filter(e=>e.o||!G.some(b=>[0,1,2,3].some(s=>surPan(e,b.r,s))));oterEsc(G);S.blocks=S.blocks.filter(b=>!G.includes(b))}
 
 /* ---------- Toits ---------- */
 const voisinAile=b=>b.g&&b.chef!==b?b.ct.filter(c=>meme(c[0],b)).sort((p,q)=>(q[0]===b.chef)-(p[0]===b.chef)||(q[3]-q[2])-(p[3]-p[2]))[0]||null:null;
@@ -87,7 +87,7 @@ const voisinAile=b=>b.g&&b.chef!==b?b.ct.filter(c=>meme(c[0],b)).sort((p,q)=>(q[
 function faitage(b){const v=voisinAile(b);if(!v)return b.w>=b.d;const n=v[1]%2===1,D1=n?b.w:b.d,W1=n?b.d:b.w;return D1>=W1*.6?n:b.w>=b.d}
 function toitDe(b,k){const ax=faitage(b),r={...b.r},m=ax?r.z1-r.z0:r.x1-r.x0,clos=[1,1];let h=m*k;if(b.g)for(const[o,s]of b.ct)if(meme(o,b)&&(s%2===1)===ax&&faitage(o)!==ax){const q=o.r,ho=(ax?q.x1-q.x0:q.z1-q.z0)*k,mi=ax?(q.x0+q.x1)/2:(q.z0+q.z1)/2;h=min(h,ho);clos[s===1||s===0?1:0]=0;if(s===1)r.x1=mi-.45;else if(s===3)r.x0=mi+.45;else if(s===2)r.z1=mi-.45;else r.z0=mi+.45}return{ax,m,h,r,clos}}
 
-/* ---------- Vue de coupe pendant le choix des portes ---------- */
+/* ---------- Vue de coupe pendant le choix des portes, des escaliers et des cloisons ---------- */
 let coupeAv=null;
 const majCoupe=v=>{cut=v;$('cutL').textContent=cut>3?'Toits':cut?'Ét. '+cut:'Rez';$('bCut').className=cut>3?'':'on';rebuildCastle()};
-function coupePorte(t){if(t&&t.k==='door'){if(cut>3&&S.blocks.length){coupeAv=cut;majCoupe(0)}}else if(coupeAv!=null){const v=coupeAv;coupeAv=null;if(cut===0)majCoupe(v)}}
+function coupePorte(t){if(t&&['door','esc','split'].includes(t.k)){if(cut>3&&S.blocks.length){coupeAv=cut;majCoupe(0)}}else if(coupeAv!=null){const v=coupeAv;coupeAv=null;if(cut===0)majCoupe(v)}}

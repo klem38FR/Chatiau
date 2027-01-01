@@ -7,6 +7,7 @@ const PONT_MIN=2.5,PONT_MAX=16,PONT_L=.95,PONT_LEVE=1.36,PONT_PENTE=.35,PONTC={b
 const PT=new Map,PLON=new Map; // ouverture animée (0 baissé, 1 relevé) et dernière portée connue
 const pontBat=(x,z)=>{for(const b of S.blocks){if(b.round){if(abs(hypot(x-b.cx0,z-b.cz0)-b.Rx)<.4)return{b,s:-1};continue}for(let s=0;s<4;s++){const[A,B]=long(b.r,s),p=s%2?z:x;if(abs((s%2?x:z)-pan(b.r,s))<.1&&p>A+.9&&p<B-.9&&!b.ct.some(c=>c[1]===s&&meme(c[0],b)))return{b,s}}}return null};
 const rondDe=b=>{const r=b.r;b.cx0=(r.x0+r.x1)/2;b.cz0=(r.z0+r.z1)/2;b.Rx=min(r.x1-r.x0,r.z1-r.z0)/2-.25};
+const angEsc=b=>atan2(b.es.z-b.cz0,b.es.x-b.cx0);
 const facette=a=>round(a/TAU*KN)/KN*TAU;
 // position approchée d'un appui, sans connaître l'autre
 function appui0(q){if(q.k==='w'){const s=D.segs.find(s=>s.w.id===q.id);return s?onSeg(s,q.u*s.l):null}if(q.k==='t'){const t=tw(q.id);return t?[t.x,t.z]:null}return[q.x,q.z]}
@@ -21,16 +22,20 @@ const pontY=(P,u)=>lerp(P.y0,P.y1,clamp(u/P.L,0,1)),pontLoc=(P,x,z)=>{const px=x
 // géométrie d'un pont entre deux appuis ; e : raison d'un refus
 function calcPont(qa,qb,moi){const a0=appui0(qa),b0=appui0(qb);if(!a0||!b0)return{e:'Appui disparu'};let A=appui(qa,b0);if(!A)return{e:'Appui disparu'};const B=appui(qb,[A.x,A.z]);if(!B)return{e:'Appui disparu'};A=appui(qa,[B.x,B.z]);
   const dx=B.x-A.x,dz=B.z-A.z,d=hypot(dx,dz)||1,g=.2,P={A,B,dx:dx/d,dz:dz/d,x:A.x+dx/d*g,z:A.z+dz/d*g,L:d-2*g,y0:A.y+.05,y1:B.y+.05};P.dbl=P.L>7.5;P.e=pontRefus(P,moi);return P}
+// un appui impossible, quel que soit l'ouvrage (pont ou coursive) ; moi : ouvrage déjà bâti
+function refusAppui(q,moi){
+  if(q.k==='w'){const s=q.o;if(q.a<3.9||q.a>s.l-3.9)return"Trop près d'une tour : reliez plutôt la tour elle-même";if(s.g!=null&&abs(q.a-s.g)<GO+GR+1.2)return'Trop près du châtelet'}
+    if(q.k==='b'){const b=q.o;if(q.l>=b.floors.length||!shut(b,q.l))return'Cet étage n\'existe pas ou est ouvert sur arcades';if(q.s<0){if(b.es&&abs(angd(q.ang,angEsc(b)))<.6)return"L'escalier du donjon gêne : visez un autre côté";return''}
+      if(b.ct.some(c=>c[1]===q.s&&shut(c[0],q.l)&&q.p>c[2]-.9&&q.p<c[3]+.9))return'La pièce voisine bouche cette façade';if(b.vis&&b.sc!=null&&CSIDE[b.sc].includes(q.s)){const[a,e]=long(b.r,q.s);if(lowEnd(b.sc,q.s)?q.p-a<2.9:e-q.p<2.9)return"L'escalier gêne de ce côté"}
+      if(!moi&&gene(b,q.s,q.p))return"L'escalier gêne de ce côté";if((D.links||[]).some(k=>k.b===b&&k.k===q.s&&k.L===q.l&&abs(k.p-q.p)<1.7))return'Une porte donne déjà sur la muraille ici'}
+  return''}
 const HTOIT={eglise:24,moulin:14};
 function pontRefus(P,moi){const{A,B,L}=P;if(A.o===B.o||A.k==='b'&&B.k==='b'&&meme(A.o,B.o))return"Reliez deux façades différentes";if(L<PONT_MIN)return'Façades trop proches : 3 m au moins';if(L>PONT_MAX)return`Trop long : ${PONT_MAX} m au plus, ici ${round(L)} m`;
   const biais=q=>q.s<0?.58:.7;if(A.nx*P.dx+A.nz*P.dz<biais(A)||-(B.nx*P.dx+B.nz*P.dz)<biais(B))return'Trop en biais : les deux façades doivent se faire face';
-  for(const q of[A,B]){if(q.k==='w'){const s=q.o;if(q.a<3.9||q.a>s.l-3.9)return"Trop près d'une tour : reliez plutôt la tour elle-même";if(s.g!=null&&abs(q.a-s.g)<GO+GR+1.2)return'Trop près du châtelet'}
-    if(q.k==='b'){const b=q.o;if(q.l>=b.floors.length||!shut(b,q.l))return'Cet étage n\'existe pas ou est ouvert sur arcades';if(q.s<0){const da=[-PI/2,0,PI/2,PI][b.door??2];if(abs(angd(q.ang,da+PI*.72))<.6)return"L'escalier du donjon gêne : visez un autre côté";continue}
-      if(b.ct.some(c=>c[1]===q.s&&shut(c[0],q.l)&&q.p>c[2]-.9&&q.p<c[3]+.9))return'La pièce voisine bouche cette façade';if(b.vis&&b.sc!=null&&CSIDE[b.sc].includes(q.s)){const[a,e]=long(b.r,q.s);if(lowEnd(b.sc,q.s)?q.p-a<2.9:e-q.p<2.9)return"L'escalier gêne de ce côté"}
-      if((D.links||[]).some(k=>k.b===b&&k.k===q.s&&k.L===q.l&&abs(k.p-q.p)<1.7))return'Une porte donne déjà sur la muraille ici'}}
+  const ea=refusAppui(A,moi)||refusAppui(B,moi);if(ea)return ea;
   const dy=abs(P.y1-P.y0);if(dy/L>PONT_PENTE)return`Trop de dénivelé : ${dy.toFixed(1).replace('.',',')} m d'écart`;
   for(const q of D.ponts||[])if(q.p!==moi){for(const a of[A,B])for(const b of[q.A,q.B])if(a.o===b.o&&hypot(a.x-b.x,a.z-b.z)<3)return"Trop près d'un autre pont";const E=(R,u)=>({x:R.x+R.dx*u,z:R.z+R.dz*u});if(cross(E(P,0),E(P,L),E(q,0),E(q,q.L))&&abs(pontY(P,L/2)-pontY(q,q.L/2))<4)return'Croise un autre pont'}
-  for(let u=.2;u<=L;u+=.4)for(const v of[-1.2,0,1.2]){const x=P.x+P.dx*u-P.dz*v,z=P.z+P.dz*u+P.dx*v,y=pontY(P,u),pres=min(u,L-u)<1.8;if(!inMap(cellOf(x),cellOf(z)))return'Hors du domaine';if(hAt(x,z)>y-1)return"Trop près du sol : il faut plus de hauteur, un étage par exemple";
+  for(let u=.2;u<=L;u+=.4)for(const v of[-1.2,0,1.2]){const x=P.x+P.dx*u-P.dz*v,z=P.z+P.dz*u+P.dx*v,y=pontY(P,u),pres=min(u,L-u)<1.8;if(!inMap(cellOf(x),cellOf(z)))return'Hors du domaine';if((D.cours||[]).some(Q=>{const h=coursSol(Q,x,z,COUR_W,.3);return h!=null&&abs(h-y)<3}))return'Une coursive gêne le passage';if(hAt(x,z)>y-1)return"Trop près du sol : il faut plus de hauteur, un étage par exemple";
     for(const t of S.towers)if(t!==A.o&&t!==B.o&&hypot(t.x-x,t.z-z)<3.9&&t.deck+(t.lv===3?8:2.5)>y-.6)return'Une tour gêne le passage';
     for(const s of D.segs)if(!(pres&&(s===A.o||s===B.o))&&segDist(s,x,z)<1.6&&topLine(s,along(s,x,z)[0])+2>y-.5)return'Une muraille gêne le passage';
     const o=D.own[idx(cellOf(x),cellOf(z))];if(!o)continue;if(o.floors&&(o!==A.o&&o!==B.o||!pres)){const r=o.r;if((o.round?hypot(x-o.cx0,z-o.cz0)<o.Rx:x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)&&yOf(o,o.floors.length)+(o.keep?3:min(o.w,o.d)*1.45)>y-.5)return'Un bâtiment gêne le passage'}if(o.k&&DOM[o.k]&&!DOM[o.k].zone&&o.y+(HTOIT[o.k]||8)>y-.5)return'Un bâtiment gêne le passage'}
@@ -41,12 +46,11 @@ function derivePonts(){D.ponts=[];D.pontC=new Set;let perdus=0;for(const s of D.
     for(const q of[P.A,P.B]){if(q.k==='w')q.o.po.push({a:q.a,o:q.sd});if(q.k==='b'){if(q.s<0)q.o.pr.push({a:q.ang,l:q.l});else q.o.lv[q.l].h[q.s].push([q.p-.65,q.p+.65,0,2.35,1])}}
     for(let u=0;u<=P.L;u+=.8)for(const v of[-2.5,0,2.5]){const x=cellOf(P.x+P.dx*u-P.dz*v),z=cellOf(P.z+P.dz*u+P.dx*v);if(inMap(x,z))D.pontC.add(idx(x,z))}return true});
   for(const M of[PT,PLON])for(const k of M.keys())if(!S.ponts.some(p=>p.id===k))M.delete(k);D.pontsPerdus=perdus}
-// une tour insérée dans une muraille partage aussi ses ponts
-function scindePonts(w,n,a,l){for(const p of S.ponts||[])for(const q of[p.a,p.b])if(q.k==='w'&&q.id===w.id){const d=q.u*l;if(d>a){q.id=n.id;q.u=(d-a)/(l-a)}else q.u=d/a}}
-// parapet ouvert devant un pont : morceaux restants de l'intervalle [a, b]
+// une tour insérée dans une muraille partage aussi ses ponts et ses coursives
+function scindePonts(w,n,a,l){for(const p of[...S.ponts||[],...S.cours||[]])for(const q of[p.a,p.b])if(q.k==='w'&&q.id===w.id){const d=q.u*l;if(d>a){q.id=n.id;q.u=(d-a)/(l-a)}else q.u=d/a}}
+// parapet ouvert devant un pont
 const troue=(s,a,b)=>(s.po||[]).some(q=>q.o===s.out&&a<q.a+1.3&&b>q.a-1.3);
-function restes(s,a,b){let L=[[a,b]];for(const q of s.po||[])if(q.o===s.out)L=L.flatMap(([c,d])=>[[c,min(d,q.a-1.3)],[max(c,q.a+1.3),d]].filter(v=>v[1]-v[0]>.02));return L}
-const dirsPont=t=>(D.ponts||[]).flatMap(P=>[P.A,P.B].filter(q=>q.o===t).map(q=>atan2(q.z-t.z,q.x-t.x)));
+const dirsPont=t=>[...D.ponts||[],...D.coursB||[]].flatMap(P=>[P.A,P.B].filter(q=>q.o===t).map(q=>atan2(q.z-t.z,q.x-t.x)));
 // plancher à pied : seuils fixes, et tablier quand il est baissé
 function pontSol(P,x,z){const[u,v]=pontLoc(P,x,z);if(abs(v)>PONT_L||u<-1.3||u>P.L+1.3)return null;return PT.get(P.p.id)>.01&&u>.3&&u<P.L-.3?null:pontY(P,u)}
 const surPont=(P,x,z,y)=>{const[u,v]=pontLoc(P,x,z);return u>.3&&u<P.L-.3&&abs(v)<1.3&&abs(pontY(P,u)-y)<1.2};
@@ -86,12 +90,14 @@ function viseFacade(px,py){for(let h=70;h>-4;h-=.25){const[x,z]=pick(px,py,h),cx
 // appui choisi dans la façade visée, au plus droit vers O (point [x,z], normale n) ; y : hauteur à rejoindre
 function choixAppui(p,O,n,y){const{k,o,h}=p.f;if(k==='t')return{k,id:o.id};const colle=(v,l)=>{let b=v,d=2.6;for(const c of l)if(c!=null&&abs(c-v)<d){d=abs(c-v);b=c}return b};
   if(k==='w'){const dn=n?-n[0]*o.dz+n[1]*o.dx:0,[a0,o0]=along(o,O[0],O[1]),a=clamp(colle(along(o,p[0],p[1])[0],[a0,abs(dn)>.75?a0-o0/dn*(n[0]*o.dx+n[1]*o.dz):null]),3.95,o.l-3.95);return{k,id:o.w.id,u:a/o.l}}
-  const nv=range(o.floors.length).filter(l=>shut(o,l)),l=nv.reduce((a,b)=>abs(yOf(o,b)-y)<abs(yOf(o,a)-y)?b:a,nv[0]??0);if(o.round){rondDe(o);const v=atan2(O[1]-o.cz0,O[0]-o.cx0),e=angd(v,[-PI/2,0,PI/2,PI][o.door??2]+PI*.72),a=facette(abs(e)<.7?v-e+(e<0?-.72:.72):v);return{k,x:o.cx0+cos(a)*o.Rx,z:o.cz0+sin(a)*o.Rx,l}}
+  const nv=range(o.floors.length).filter(l=>shut(o,l)),l=nv.reduce((a,b)=>abs(yOf(o,b)-y)<abs(yOf(o,a)-y)?b:a,nv[0]??0);if(o.round){rondDe(o);const v=atan2(O[1]-o.cz0,O[0]-o.cx0),e=o.es?angd(v,angEsc(o)):9,a=facette(abs(e)<.7?v-e+(e<0?-.72:.72):v);return{k,x:o.cx0+cos(a)*o.Rx,z:o.cz0+sin(a)*o.Rx,l}}
   const r=o.r,ds=[r.z0-O[1],O[0]-r.x1,O[1]-r.z1,r.x0-O[0]],s=ds.indexOf(max(...ds)),[A,B]=long(r,s),v=s%2?1:0,c=n&&abs(n[1-v])>.7?O[v]+n[v]/n[1-v]*(pan(r,s)-O[1-v]):null,q=clamp(colle(p[v],[O[v],c]),A+1,B-1);return{k,x:s%2?pan(r,s):q,z:s%2?q:pan(r,s),l}}
 const planche=(p)=>p.f.k==='w'?wallTop(p.f.o,along(p.f.o,p[0],p[1])[0]):p.f.k==='t'?p.f.o.deck:null;
-function planPont(t,a,b){const non=(why,draw)=>({ok:false,why,cost:{},draw}),mire=p=>g=>{const y=(planche(p)??p.f.h)+.4;g.at(0,0,0);g.box(p[0]-1.1,y-.5,p[1]-1.1,p[0]+1.1,y,p[1]+1.1,NT,M.wood)};
-  if(!a.f)return non('Partez du haut d\'une muraille, d\'une tour ou d\'un bâtiment');if(a===b)return{...non(t.h,mire(a)),neutre:1};if(!b.f)return{...non("Rejoignez la façade d'en face",mire(a)),neutre:1};if(a.f.o===b.f.o)return{...non("Rejoignez une autre façade",mire(a)),neutre:1};
-  const ya=planche(a),yb=planche(b),A=choixAppui(a,b,null,yb??a.f.h-FLOOR*.4),A1=appui(A,b),y=A1?A1.y:ya??0,B=choixAppui(b,A1?[A1.x,A1.z]:a,A1&&A.k!=='t'?[A1.nx,A1.nz]:null,y),P=calcPont(A,B),l=max(1,P.L||1);
+// appuis A et B choisis d'après les points visés a et b ; non : rien à relier pour l'instant
+function choixFacades(t,a,b,partir){const non=(why,draw)=>({ok:false,why,cost:{},draw}),mire=p=>g=>{const y=(planche(p)??p.f.h)+.4;g.at(0,0,0);g.box(p[0]-1.1,y-.5,p[1]-1.1,p[0]+1.1,y,p[1]+1.1,NT,M.wood)};
+  if(!a.f)return{non:non(partir)};if(a===b)return{non:{...non(t.h,mire(a)),neutre:1}};if(!b.f)return{non:{...non("Rejoignez la façade d'en face",mire(a)),neutre:1}};if(a.f.o===b.f.o)return{non:{...non("Rejoignez une autre façade",mire(a)),neutre:1}};
+  const ya=planche(a),yb=planche(b),A=choixAppui(a,b,null,yb??a.f.h-FLOOR*.4),A1=appui(A,b),y=A1?A1.y:ya??0,B=choixAppui(b,A1?[A1.x,A1.z]:a,A1&&A.k!=='t'?[A1.nx,A1.nz]:null,y);return{A,B}}
+function planPont(t,a,b){const c=choixFacades(t,a,b,'Partez du haut d\'une muraille, d\'une tour ou d\'un bâtiment');if(c.non)return c.non;const{A,B}=c,P=calcPont(A,B),l=max(1,P.L||1);
   return{ok:!P.e,why:P.e,msg:`Pont de ${round(l)} m, ${P.dbl?'deux volées':'une volée'}`,cost:scale(PONTC,l),draw:P.A?g=>drawPont(g,P,0):null,apply:()=>{S.ponts=(S.ponts||[]).concat({id:S.nid++,a:A,b:B,haut:0})}}}
 // pont touché, baissé ou relevé
 function pontTouche(x,z,h){for(const P of D.ponts||[]){const[u,v]=pontLoc(P,x,z);if(abs(v)>1.3)continue;if(P.p.haut){const l=(P.dbl?P.L/2:P.L),f=(q,y)=>q>-.4&&q<2&&h>y-.3&&h<y+l;if(f(u,P.y0)||P.dbl&&f(P.L-u,P.y1))return P.p}else if(u>.2&&u<P.L-.2&&abs(h-pontY(P,u))<.5)return P.p}return null}
