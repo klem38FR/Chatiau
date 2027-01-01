@@ -93,11 +93,12 @@ const wallTop=(s,a)=>{let y=wallTop0(s,a);for(const k of s.lk||[])y=max(y,k.y-ma
 function deckAt(x,z){for(const b of D.bridges){if(b.main&&b.s.w.open===false)continue;const px=x-b.x,pz=z-b.z,a=px*b.dx+pz*b.dz;if(a>b.a&&a<b.b&&abs(-px*b.dz+pz*b.dx)<1.5)return lerp(b.y0,b.y1,(a-b.a)/(b.b-b.a))}const i=idx(clamp(cellOf(x),0,N-1),clamp(cellOf(z),0,N-1));return D.br[i]&&S.cells[i]&ROAD?D.brY[i]:null}
 const groundAt=(x,z)=>{const h=hAt(x,z),d=deckAt(x,z);return d==null?h:max(h,d)};
 function floorAt(x,z,y){let best=-99,ter=false;const lim=y+.65,f=(h,g)=>{if(h<=lim&&h>best){best=h;ter=!!g}};f(groundAt(x,z),1);
-  for(const s of D.segs){const[a,o]=along(s,x,z);if(a>2.6&&a<s.l-2.6&&abs(o)<1.12&&(s.w.lv>1||o*s.out<.7&&o*s.out>-1.05))f(wallTop(s,a));if(s.ev&&o*s.out<-1&&-o*s.out<1.12+elargi(s,a))f(topLine(s,a))}
+  for(const s of D.segs){const[a,o]=along(s,x,z);if(a>2.6&&a<s.l-2.6&&abs(o)<1.12&&(s.w.lv>1||o*s.out<.7&&o*s.out>-1.05))f(wallTop(s,a))}
   for(const k of D.links||[]){const h=linkAt(k,x,z);if(h!=null)f(h)}for(const P of D.ponts||[]){const h=pontSol(P,x,z);if(h!=null)f(h)}for(const P of D.cours||[]){const h=coursSol(P,x,z);if(h!=null)f(h)}
   for(const t of S.towers){const d=distTour(t,x,z);if(d>bordPlate(t))continue;const r=hypot(x-t.x,z-t.z);if(t.lv<2){f(t.deck);continue}if(r<TI){f(t.y+.12);const h=helix(x,z,t.x,t.z,TI-.02,t.dr+.55,1,t.pit);if(h!=null)for(let k=0;h+k*t.pit<=t.deck-t.y-.1;k++)f(t.y+.12+h+k*t.pit+.1)}else f(t.deck)}
   for(const b of S.blocks){const r=b.r;if(x<r.x0||x>r.x1||z<r.z0||z>r.z1)continue;if(b.round&&hypot(x-b.cx,z-b.cz)>b.R1)continue;const n=b.floors.length,st=dansTremie(b,x,z);for(let l=0;l<=n;l++){if(l===n&&!b.keep)break;if(!(st&&l>0&&l<=b.tops))f(yOf(b,l)+(l===n?.1:0))}
     marches(b,x,z,f)}
+  for(const s of D.segs)if(s.ev){const[a,o]=along(s,x,z);if(o*s.out<-1&&-o*s.out<1.12+elargi(s,a))f(topLine(s,a))}
   floorAt.ter=ter;return best}
 function solid(x,z,y){if(abs(x)>HALF-1.5||abs(z)>HALF-1.5)return true;const cx=cellOf(x),cz=cellOf(z),dk=deckAt(x,z);if(dk==null&&y<hAt(x,z)+1&&(D.wat[idx(cx,cz)]&&(RIV[idx(cx,cz)]?hAt(x,z)<-1.5:hAt(x,z)<HB[(cz*2+1)*V+cx*2+1]-1.9)))return true;
   for(const t of S.towers)if(tourDure(t,x,z,y))return true;
